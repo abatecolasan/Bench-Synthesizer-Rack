@@ -1,0 +1,176 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+function load(name) {
+  const code = fs.readFileSync(new URL(`../public/${name}-processor.js`, import.meta.url), "utf8");
+  const sandbox = { module: { exports: {} }, exports: {}, console, Math };
+  vm.runInNewContext(code, sandbox, { filename: `${name}-processor.js` });
+  return sandbox.module.exports;
+}
+
+function render(dsp, state, patch, n) {
+  const L = new Float32Array(n);
+  const R = new Float32Array(n);
+  for (let i = 0; i < n; i++) dsp.renderInto(state, patch, L, R, i);
+  return L;
+}
+
+function rms(buf) {
+  let sum = 0;
+  for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+  return Math.sqrt(sum / buf.length);
+}
+
+function finite(buf) {
+  for (let i = 0; i < buf.length; i++) if (!Number.isFinite(buf[i])) return false;
+  return true;
+}
+
+const latch = load("latch");
+const tread = load("tread");
+const maze = load("maze");
+const prism = load("prism");
+
+function latchPatch(over = {}) {
+  return {
+    bpm: 120,
+    playing: true,
+    volume: 0.8,
+    wave: "saw",
+    pw: 0.5,
+    cutoff: 0.55,
+    res: 0.2,
+    egAmt: 0.7,
+    attack: 0.001,
+    decay: 0.4,
+    sustain: false,
+    lfoRate: 0.2,
+    lfoWave: "triangle",
+    glide: 0,
+    clockDiv: 1,
+    steps: Array.from({ length: 32 }, () => 0),
+    gates: Array.from({ length: 32 }, (_, i) => i % 2 === 0),
+    glides: Array.from({ length: 32 }, () => false),
+    cables: [],
+    ...over,
+  };
+}
+
+function treadPatch(over = {}) {
+  return {
+    bpm: 120,
+    playing: true,
+    volume: 0.85,
+    tune: 40,
+    interval: 0.4,
+    mix: 0.45,
+    noise: 0.2,
+    fm: 0.1,
+    cutoff: 0.4,
+    res: 0.35,
+    vcoDecay: 80,
+    vcoAmt: 0.5,
+    vcfDecay: 180,
+    vcfAmt: 0.6,
+    vcaDecay: 140,
+    pitches: [0, 7, 12, 0, 5, 0, 12, 3],
+    vels: [1, 0.4, 0.8, 0.3, 0.9, 0.2, 0.7, 0.4],
+    cables: [],
+    ...over,
+  };
+}
+
+test("latch hits step 0 on the downbeat and advances", () => {
+  const sr = 48000;
+  const state = latch.createState(sr);
+  const patch = latchPatch();
+  latch.align(state, patch, 0);
+  const head = render(latch, state, patch, 1);
+  assert.equal(state.step, 0);
+  assert.ok(Math.abs(head[0]) > 0.001 || state.env > 0.01, "downbeat should open the envelope");
+  const sp = (sr * 60) / 120 / 4;
+  const more = latch.createState(sr);
+  const audio = render(latch, more, patch, sp * 2 + 8);
+  assert.equal(more.step, 2);
+  assert.equal(finite(audio), true);
+  assert.ok(rms(audio) > 0.02, `rms ${rms(audio)}`);
+});
+
+test("latch is silent when stopped", () => {
+  const state = latch.createState(48000);
+  const audio = render(latch, state, latchPatch({ playing: false }), 4000);
+  assert.equal(finite(audio), true);
+  assert.ok(rms(audio) < 0.0001, `rms ${rms(audio)}`);
+});
+
+test("tread advances eight steps and a pitch cable changes the sound", () => {
+  const sr = 48000;
+  const plain = tread.createState(sr);
+  const patched = tread.createState(sr);
+  const base = treadPatch();
+  const cabled = treadPatch({
+    cables: [{ id: "vel>pitch", from: "vel", to: "pitch", amount: 1 }],
+  });
+  tread.align(plain, base, 0);
+  const first = render(tread, plain, base, 1);
+  assert.equal(plain.step, 0);
+  assert.ok(Math.abs(first[0]) > 0.001 || plain.vca > 0.5);
+  const sp = (sr * 60) / 120 / 4;
+  const run = tread.createState(sr);
+  const audio = render(tread, run, base, sp * 8 + 4);
+  assert.equal(run.step, 0);
+  assert.equal(finite(audio), true);
+  assert.ok(rms(audio) > 0.02, `rms ${rms(audio)}`);
+  const a = render(tread, tread.createState(sr), base, 3000);
+  const b = render(tread, patched, cabled, 3000);
+  assert.equal(finite(b), true);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff += Math.abs(a[i] - b[i]);
+  assert.ok(diff > 1, `cable diff ${diff}`);
+});
+
+test("maze stays finite and audible, and the lane moves", () => {
+  const state = maze.createState(48000);
+  const patch = {
+    bpm: 120,
+    playing: true,
+    volume: 0.8,
+    tune: 48,
+    lenA: 8,
+    lenB: 5,
+    divB: 2,
+    corruptA: 0,
+    corruptB: 0,
+    spread: 0.4,
+    mix: 0.5,
+    fold: 0.3,
+    cutoff: 0.5,
+    egAmt: 0.4,
+    decay: 0.3,
+  };
+  maze.align(state, patch, 0);
+  const audio = render(maze, state, patch, 7000);
+  assert.equal(finite(audio), true);
+  assert.ok(rms(audio) > 0.02, `rms ${rms(audio)}`);
+  assert.equal(state.stepA, 2);
+});
+
+test("prism program mode sounds and stop is hard-silent", () => {
+  const patch = {
+    playing: true,
+    volume: 0.8,
+    tune: 57,
+    carrier: "saw",
+    mode: "program",
+    res: 0.5,
+    shift: 0,
+    levels: [0.2, 0.9, 0.4, 0.2, 0.8, 0.3, 0.15, 0.5, 0.2, 0.1],
+  };
+  const audio = render(prism, prism.createState(48000), patch, 8000);
+  assert.equal(finite(audio), true);
+  assert.ok(rms(audio) > 0.01, `rms ${rms(audio)}`);
+  const quiet = render(prism, prism.createState(48000), { ...patch, playing: false }, 2000);
+  assert.equal(rms(quiet), 0);
+});

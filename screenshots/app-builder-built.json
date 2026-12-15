@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Bench",
+      "hasCanvas": false,
+      "bodyTextLen": 2473,
+      "bodyTextHash": "a269c0f4400bfa07529c4f6db562cd26b36fddea3b235a8e1f209c92340a0caa",
+      "bodyTextPrefix": "UT RV LT TR MZ PX DK PLAY 108 TEMPO Master BPM UNDERTONE OFF Tem",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Bench",
+      "hasCanvas": false,
+      "bodyTextLen": 2473,
+      "bodyTextHash": "a269c0f4400bfa07529c4f6db562cd26b36fddea3b235a8e1f209c92340a0caa",
+      "bodyTextPrefix": "UT RV LT TR MZ PX DK PLAY 108 TEMPO Master BPM UNDERTONE OFF Tem",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}
