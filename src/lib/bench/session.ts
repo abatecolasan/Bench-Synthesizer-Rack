@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { MODULE_IDS, VOICE_IDS, type Cable, type ModuleId, type VoiceId } from "@/lib/bench/modules";
 import { persistClock, useClock } from "@/lib/bench/clock";
-import { persistDesk, useDesk, type Strip } from "@/lib/bench/desk";
+import { persistDesk, useDesk, VERB_MACHINES, type Strip, type VerbMachine } from "@/lib/bench/desk";
 import { useBench } from "@/lib/bench/store";
+import { cleanRoutes, useRoutes } from "@/lib/bench/routes";
 import {
   latchBass,
   mazeDrift,
@@ -54,7 +55,14 @@ type Snap = {
     delay: number;
     delayMix: number;
     feedback: number;
+    verb?: number;
+    verbDecay?: number;
+    verbSize?: number;
+    verbTone?: number;
+    verbColor?: number;
+    verbMachine?: VerbMachine;
   };
+  routes?: Cable[];
   undertone: { patch: unknown; presetName: string; dirty: boolean };
   rivet: { kit: unknown; presetName: string; dirty: boolean; selected: number; writeMode: "step" | "accent" };
   latch: { patch: unknown; presetName: string; dirty: boolean };
@@ -152,6 +160,12 @@ function latchPatch(saved: unknown): LatchPatch {
   patch.gates = boolList(patch.gates, 32, base.gates);
   patch.glides = boolList(patch.glides, 32, base.glides);
   patch.cables = cleanCables(patch.cables);
+  patch.arp = !!patch.arp;
+  const modes = ["up", "down", "updown", "order", "converge", "random"] as const;
+  patch.arpMode = modes.includes(patch.arpMode) ? patch.arpMode : "up";
+  patch.arpOct = patch.arpOct === 2 || patch.arpOct === 3 ? patch.arpOct : 1;
+  patch.arpRate = patch.arpRate === 1 || patch.arpRate === 4 || patch.arpRate === 8 ? patch.arpRate : 2;
+  patch.arpGate = num(patch.arpGate, 0.08, 0.98, base.arpGate);
   return patch;
 }
 
@@ -248,6 +262,7 @@ function deskFrom(saved: Snap["desk"] | undefined) {
       pan: num(row.pan, -1, 1, channels[id].pan),
       mute: !!row.mute,
       send: num(row.send, 0, 1, channels[id].send),
+      verb: num(row.verb, 0, 1, channels[id].verb ?? 0),
     };
   }
   useDesk.setState({
@@ -257,6 +272,12 @@ function deskFrom(saved: Snap["desk"] | undefined) {
     delay: num(saved?.delay, 0.02, 0.9, current.delay),
     delayMix: num(saved?.delayMix, 0, 0.8, current.delayMix),
     feedback: num(saved?.feedback, 0, 0.75, current.feedback),
+    verb: num(saved?.verb, 0, 0.85, current.verb),
+    verbDecay: num(saved?.verbDecay, 0, 1, current.verbDecay),
+    verbSize: num(saved?.verbSize, 0, 1, current.verbSize),
+    verbTone: num(saved?.verbTone, 0, 1, current.verbTone),
+    verbColor: num(saved?.verbColor, 0, 1, current.verbColor),
+    verbMachine: VERB_MACHINES.some((item) => item.id === saved?.verbMachine) ? saved!.verbMachine! : current.verbMachine,
     ready: true,
   });
 }
@@ -310,6 +331,7 @@ function apply(snap: Snap) {
     dirty: !!snap.prism?.dirty,
     ready: true,
   });
+  useRoutes.getState().setCables(cleanRoutes(snap.routes));
 }
 
 function capture(): Snap {
@@ -332,7 +354,14 @@ function capture(): Snap {
       delay: desk.delay,
       delayMix: desk.delayMix,
       feedback: desk.feedback,
+      verb: desk.verb,
+      verbDecay: desk.verbDecay,
+      verbSize: desk.verbSize,
+      verbTone: desk.verbTone,
+      verbColor: desk.verbColor,
+      verbMachine: desk.verbMachine,
     },
+    routes: useRoutes.getState().cables,
     undertone: { patch: { ...synth.patch, playing: false }, presetName: synth.presetName, dirty: synth.dirty },
     rivet: {
       kit: { ...rivet.kit, playing: false },
@@ -525,6 +554,7 @@ export function bindSession() {
   usePrism.subscribe(schedule);
   useClock.subscribe(schedule);
   useDesk.subscribe(schedule);
+  useRoutes.subscribe(schedule);
   useBench.subscribe(schedule);
   window.addEventListener("pagehide", flushNow);
   window.addEventListener("beforeunload", flushNow);

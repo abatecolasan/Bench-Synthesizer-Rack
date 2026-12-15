@@ -7,6 +7,7 @@ import { useRivet } from "@/lib/rivet/store";
 import { useClock } from "@/lib/bench/clock";
 import { useDesk } from "@/lib/bench/desk";
 import { VOICE_IDS, type VoiceId } from "@/lib/bench/modules";
+import { useRoutes } from "@/lib/bench/routes";
 import { useLatch, useMaze, usePrism, useTread } from "@/lib/modules/voices";
 
 const FILES: Record<VoiceId, string> = {
@@ -40,6 +41,11 @@ class BenchHost {
   private gains = new Map<VoiceId, GainNode>();
   private pans = new Map<VoiceId, StereoPannerNode>();
   private sends = new Map<VoiceId, GainNode>();
+  private verbs = new Map<VoiceId, GainNode>();
+  private routeGains = new Map<string, GainNode>();
+  private prismBus: GainNode | null = null;
+  private verbNode: AudioWorkletNode | null = null;
+  private verbReturn: GainNode | null = null;
   private master: GainNode | null = null;
   private shaper: WaveShaperNode | null = null;
   private delay: DelayNode | null = null;
@@ -84,15 +90,16 @@ class BenchHost {
     const node = this.nodes.get(id);
     if (!node) return;
     const clock = useClock.getState();
-    node.port.postMessage({
-      type: "patch",
-      patch: {
-        ...this.patchFor(id),
-        bpm: clock.bpm,
-        playing: clock.playing && clock.armed[id],
-        syncFrame: clock.startFrame,
-      },
-    });
+    const patch = {
+      ...this.patchFor(id),
+      bpm: clock.bpm,
+      playing: clock.playing && clock.armed[id],
+      syncFrame: clock.startFrame,
+    };
+    if (id === "prism") {
+      (patch as { ext?: boolean }).ext = useRoutes.getState().cables.some((cable) => cable.to === "prism");
+    }
+    node.port.postMessage({ type: "patch", patch });
   }
 
   broadcast() {
@@ -110,12 +117,39 @@ class BenchHost {
       if (gain) gain.gain.value = strip.mute ? 0 : strip.level;
       if (pan) pan.pan.value = strip.pan;
       if (send) send.gain.value = strip.mute ? 0 : strip.send * 0.8;
+      const verb = this.verbs.get(id);
+      if (verb) verb.gain.value = strip.mute ? 0 : (strip.verb || 0) * 0.9;
     }
     if (this.master) this.master.gain.value = desk.master;
     if (this.shaper) this.shaper.curve = driveCurve(desk.drive);
     if (this.delay) this.delay.delayTime.value = desk.delay;
     if (this.delayMix) this.delayMix.gain.value = desk.delayMix;
     if (this.feedback) this.feedback.gain.value = desk.feedback;
+    if (this.verbReturn) this.verbReturn.gain.value = desk.verb;
+    if (this.verbNode) {
+      this.verbNode.port.postMessage({
+        type: "patch",
+        patch: {
+          machine: desk.verbMachine,
+          decay: desk.verbDecay,
+          size: desk.verbSize,
+          tone: desk.verbTone,
+          color: desk.verbColor,
+        },
+      });
+    }
+  }
+
+  applyRoutes() {
+    if (!this.ctx) return;
+    const cables = useRoutes.getState().cables;
+    const now = this.ctx.currentTime;
+    for (const [key, gain] of this.routeGains) {
+      const hit = cables.find((cable) => `${cable.from}>${cable.to}` === key);
+      const level = hit ? Math.min(1, Math.max(0, hit.amount)) * 0.85 : 0;
+      gain.gain.setTargetAtTime(level, now, 0.02);
+    }
+    this.flush("prism");
   }
 
   private bind() {
@@ -129,6 +163,7 @@ class BenchHost {
     useMaze.subscribe(() => this.flush("maze"));
     usePrism.subscribe(() => this.flush("prism"));
     useDesk.subscribe(() => this.applyDesk());
+    useRoutes.subscribe(() => this.applyRoutes());
   }
 
   private onMeter(id: VoiceId, data: { type?: string; meter?: never }) {
@@ -143,6 +178,7 @@ class BenchHost {
       this.bind();
       this.broadcast();
       this.applyDesk();
+      this.applyRoutes();
       return;
     }
     if (this.booting) return this.booting;
@@ -161,18 +197,30 @@ class BenchHost {
     for (const id of VOICE_IDS) {
       await ctx.audioWorklet.addModule(`${prefix}${FILES[id]}`);
     }
+    await ctx.audioWorklet.addModule(`${prefix}/reverb-processor.js`);
     const sum = ctx.createGain();
     const shaper = ctx.createWaveShaper();
     const master = ctx.createGain();
     const delay = ctx.createDelay(1.2);
     const delayMix = ctx.createGain();
     const feedback = ctx.createGain();
+    const prismBus = ctx.createGain();
+    const verbBus = ctx.createGain();
+    const verb = new AudioWorkletNode(ctx, "reverb", {
+      numberOfInputs: 1,
+      numberOfOutputs: 1,
+      outputChannelCount: [2],
+    });
+    const verbReturn = ctx.createGain();
     sum.connect(shaper);
     shaper.connect(master);
     delay.connect(delayMix);
     delayMix.connect(master);
     delay.connect(feedback);
     feedback.connect(delay);
+    verbBus.connect(verb);
+    verb.connect(verbReturn);
+    verbReturn.connect(master);
     master.connect(ctx.destination);
 
     for (const id of VOICE_IDS) {
@@ -193,25 +241,54 @@ class BenchHost {
       const gain = ctx.createGain();
       const pan = ctx.createStereoPanner();
       const send = ctx.createGain();
+      const verbSend = ctx.createGain();
       node.connect(gain);
       gain.connect(pan);
       pan.connect(sum);
       gain.connect(send);
       send.connect(delay);
+      gain.connect(verbSend);
+      verbSend.connect(verbBus);
+      verbSend.gain.value = 0;
       this.nodes.set(id, node);
       this.gains.set(id, gain);
       this.pans.set(id, pan);
       this.sends.set(id, send);
+      this.verbs.set(id, verbSend);
+      if (id !== "prism") {
+        const tap = ctx.createGain();
+        node.connect(tap);
+        for (const to of ["prism", "desk"] as const) {
+          const route = ctx.createGain();
+          route.gain.value = 0;
+          tap.connect(route);
+          route.connect(to === "prism" ? prismBus : verbBus);
+          this.routeGains.set(`${id}>${to}`, route);
+        }
+      } else {
+        const tap = ctx.createGain();
+        node.connect(tap);
+        const route = ctx.createGain();
+        route.gain.value = 0;
+        tap.connect(route);
+        route.connect(verbBus);
+        this.routeGains.set("prism>desk", route);
+      }
     }
+    prismBus.connect(this.nodes.get("prism")!);
     this.ctx = ctx;
     this.master = master;
     this.shaper = shaper;
     this.delay = delay;
     this.delayMix = delayMix;
     this.feedback = feedback;
+    this.prismBus = prismBus;
+    this.verbNode = verb;
+    this.verbReturn = verbReturn;
     this.bind();
     this.broadcast();
     this.applyDesk();
+    this.applyRoutes();
   }
 
   async setMic(on: boolean) {
@@ -228,8 +305,7 @@ class BenchHost {
     this.mod?.disconnect();
     this.mic?.getTracks().forEach((track) => track.stop());
     const src = this.ctx.createMediaStreamSource(stream);
-    const node = this.nodes.get("prism");
-    if (node) src.connect(node);
+    if (this.prismBus) src.connect(this.prismBus);
     this.mod = src;
     this.mic = stream;
   }

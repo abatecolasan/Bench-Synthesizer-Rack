@@ -26,6 +26,11 @@ export type LatchPatch = {
   gates: boolean[];
   glides: boolean[];
   cables: Cable[];
+  arp: boolean;
+  arpMode: "up" | "down" | "updown" | "order" | "converge" | "random";
+  arpOct: 1 | 2 | 3;
+  arpRate: 1 | 2 | 4 | 8;
+  arpGate: number;
 };
 
 export type TreadPatch = {
@@ -109,6 +114,11 @@ export function latchBass(): LatchPatch {
     gates,
     glides: Array.from({ length: 32 }, (_, i) => i === 11),
     cables: [{ id: cableId("eg", "cut"), from: "eg", to: "cut", amount: 0.7 }],
+    arp: false,
+    arpMode: "up",
+    arpOct: 1,
+    arpRate: 2,
+    arpGate: 0.55,
   };
 }
 

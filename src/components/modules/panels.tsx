@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { host } from "@/lib/bench/host";
-import { useDesk } from "@/lib/bench/desk";
+import { useDesk, VERB_MACHINES } from "@/lib/bench/desk";
 import type { VoiceId } from "@/lib/bench/modules";
 import { Bay, PathBay } from "@/components/bench/bay";
 import { Knob } from "@/components/synth/knob";
@@ -159,6 +159,104 @@ export function Latch() {
               <Knob label="Glide" min={0} max={1} step={0.01} value={patch.glide} format={(v) => `${Math.round(v * 100)}`} onChange={(glide) => setPatch((p) => ({ ...p, glide }))} />
               <Knob label="Level" min={0} max={1} step={0.01} value={patch.volume} format={(v) => `${Math.round(v * 100)}`} onChange={(volume) => setPatch((p) => ({ ...p, volume }))} />
             </div>
+          </section>
+          <section className="plate p-3">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-lg tracking-widest text-fg uppercase">Arp</h2>
+              <span className="font-display text-xs tracking-widest text-dim">Not on the original</span>
+            </div>
+            <p className="mb-3 text-sm leading-relaxed text-muted">
+              Gated steps are the notes. The arp walks them, faster than the sequence. Roll writes a new set and turns the arp on.
+            </p>
+            <div className="mb-3 flex flex-wrap gap-1">
+              <button
+                type="button"
+                aria-pressed={patch.arp}
+                className={cn(
+                  "h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase",
+                  patch.arp ? "btn-on" : "border-line bg-inset text-fg",
+                )}
+                onClick={() => setPatch((p) => ({ ...p, arp: !p.arp }))}
+              >
+                {patch.arp ? "Arp on" : "Arp off"}
+              </button>
+              {(
+                [
+                  ["up", "Up"],
+                  ["down", "Down"],
+                  ["updown", "Up/Dn"],
+                  ["order", "Order"],
+                  ["converge", "In"],
+                  ["random", "Random"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={patch.arpMode === mode}
+                  className={cn(
+                    "h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase",
+                    patch.arpMode === mode ? "btn-on" : "border-line bg-inset text-fg",
+                  )}
+                  onClick={() => setPatch((p) => ({ ...p, arpMode: mode, arp: true }))}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="mb-3 flex flex-wrap gap-1">
+              {([1, 2, 3] as const).map((oct) => (
+                <button
+                  key={oct}
+                  type="button"
+                  aria-pressed={patch.arpOct === oct}
+                  className={cn(
+                    "h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase",
+                    patch.arpOct === oct ? "btn-on" : "border-line bg-inset text-fg",
+                  )}
+                  onClick={() => setPatch((p) => ({ ...p, arpOct: oct }))}
+                >
+                  {oct} oct
+                </button>
+              ))}
+              {([1, 2, 4, 8] as const).map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  aria-pressed={patch.arpRate === rate}
+                  className={cn(
+                    "h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase",
+                    patch.arpRate === rate ? "btn-on" : "border-line bg-inset text-fg",
+                  )}
+                  onClick={() => setPatch((p) => ({ ...p, arpRate: rate }))}
+                >
+                  {rate}×
+                </button>
+              ))}
+              <button
+                type="button"
+                className="h-11 rounded-sm border border-line bg-inset px-3 font-display text-sm tracking-widest text-fg uppercase"
+                onClick={() =>
+                  setPatch((p) => {
+                    const scale = [0, 3, 5, 7, 10, 12, 15];
+                    const steps = p.steps.map(() => scale[Math.floor(Math.random() * scale.length)]!);
+                    const gates = p.gates.map((_, i) => i % 5 === 0 || Math.random() < 0.4);
+                    return { ...p, steps, gates, arp: true, arpMode: "random" };
+                  })
+                }
+              >
+                Roll
+              </button>
+            </div>
+            <Knob
+              label="Gate"
+              min={0.08}
+              max={0.98}
+              step={0.01}
+              value={patch.arpGate}
+              format={(v) => `${Math.round(v * 100)}`}
+              onChange={(arpGate) => setPatch((p) => ({ ...p, arpGate }))}
+            />
           </section>
           <section className="plate p-3">
             <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -540,7 +638,7 @@ export function Prism() {
         <PathBay
           title="Patchbay"
           paths={[
-            { id: "car", label: "Carrier → Bands", hint: "The saw or noise is split across ten bandpass filters. Tune sets the carrier pitch." },
+            { id: "car", label: "Carrier → Bands", hint: "The saw or noise is split across ten bandpass filters. A cable into Prism filter replaces that carrier with the other module." },
             { id: "mod", label: "Mod → Followers", hint: mic ? "The microphone is the modulator." : "Noise is the modulator until you turn the mic on. Vocoder mode uses it. Program mode ignores it." },
             { id: "shift", label: "Shift", hint: "Shift rotates which modulator band opens which carrier band." },
             { id: "vca", label: "Sliders → VCAs", hint: "Each slider is that band’s level. In vocoder mode the slider scales the follower." },
@@ -555,9 +653,11 @@ export function Prism() {
 export function Desk() {
   const channels = useDeskChannels();
   const master = useDeskMaster();
+  const verbs = useVerbMachines();
+  const verbKnobs = useVerbKnobs();
   return (
     <div className="flex flex-col gap-3">
-      <Head title="DESK" subtitle="Mix and process" />
+      <Head title="DESK" subtitle="Mix, echo, and reverb" />
       <div className="bench-split">
         <div className="flex flex-col gap-3">
           <section className="plate p-3">
@@ -570,6 +670,16 @@ export function Desk() {
             <h2 className="mb-3 font-display text-lg tracking-widest text-fg uppercase">Master</h2>
             <div className="grid grid-cols-3 gap-3 xl:grid-cols-5">{master}</div>
           </section>
+          <section className="plate p-3">
+            <h2 className="mb-3 font-display text-lg tracking-widest text-fg uppercase">Reverb</h2>
+            <p className="mb-3 text-sm leading-relaxed text-muted">
+              Seven rooms. Shimmer pitches the tail up an octave and sends it back through the hall. Patch any module into Desk verb, or raise a channel’s Verb knob.
+            </p>
+            <div className="mb-3 flex flex-wrap gap-1">
+              {verbs}
+            </div>
+            <div className="grid grid-cols-3 gap-3 xl:grid-cols-5">{verbKnobs}</div>
+          </section>
         </div>
         <PathBay
           title="Patchbay"
@@ -580,7 +690,8 @@ export function Desk() {
             { id: "tr", label: "Tread → Ch", hint: "Tread’s output is normalled into the amber channel." },
             { id: "mz", label: "Maze → Ch", hint: "Maze’s output is normalled into the rose channel." },
             { id: "px", label: "Prism → Ch", hint: "Prism’s output is normalled into the steel channel." },
-            { id: "send", label: "Send → Delay", hint: "Each strip’s send taps that channel into the master delay. Drive shapes the sum." },
+            { id: "send", label: "Send → Delay", hint: "Each strip’s send taps that channel into the master delay." },
+            { id: "verb", label: "Verb → Tank", hint: "Each strip’s Verb knob, or a cable into Desk verb, feeds the reverb. The room, decay, and shimmer are here." },
           ]}
         />
       </div>
@@ -607,6 +718,7 @@ function useDeskChannels() {
         <Knob label="Level" size="sm" min={0} max={1} step={0.01} value={strip.level} format={(v) => `${Math.round(v * 100)}`} onChange={(level) => setChannel(id, { level })} />
         <Knob label="Pan" size="sm" min={-1} max={1} step={0.01} value={strip.pan} format={(v) => (Math.abs(v) < 0.05 ? "C" : v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`)} onChange={(pan) => setChannel(id, { pan })} />
         <Knob label="Send" size="sm" min={0} max={1} step={0.01} value={strip.send} format={(v) => `${Math.round(v * 100)}`} onChange={(send) => setChannel(id, { send })} />
+        <Knob label="Verb" size="sm" min={0} max={1} step={0.01} value={strip.verb} format={(v) => `${Math.round(v * 100)}`} onChange={(verb) => setChannel(id, { verb })} />
         <button
           type="button"
           aria-pressed={strip.mute}
@@ -636,4 +748,45 @@ function useDeskMaster() {
       <Knob label="Echo" min={0} max={0.8} step={0.01} value={delayMix} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ delayMix: value })} />
     </>
   );
+}
+
+function useVerbKnobs() {
+  const verb = useDesk((s) => s.verb);
+  const decay = useDesk((s) => s.verbDecay);
+  const size = useDesk((s) => s.verbSize);
+  const tone = useDesk((s) => s.verbTone);
+  const color = useDesk((s) => s.verbColor);
+  const setMaster = useDesk((s) => s.setMaster);
+  return (
+    <>
+      <Knob label="Mix" min={0} max={0.85} step={0.01} value={verb} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ verb: value })} />
+      <Knob label="Decay" min={0} max={1} step={0.01} value={decay} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ verbDecay: value })} />
+      <Knob label="Size" min={0} max={1} step={0.01} value={size} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ verbSize: value })} />
+      <Knob label="Tone" min={0} max={1} step={0.01} value={tone} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ verbTone: value })} />
+      <Knob label="Color" min={0} max={1} step={0.01} value={color} format={(v) => `${Math.round(v * 100)}`} caption="shimmer" onChange={(value) => setMaster({ verbColor: value })} />
+    </>
+  );
+}
+
+function useVerbMachines() {
+  const machine = useDesk((s) => s.verbMachine);
+  const setMaster = useDesk((s) => s.setMaster);
+  return VERB_MACHINES.map((item) => (
+    <button
+      key={item.id}
+      type="button"
+      aria-pressed={machine === item.id}
+      title={item.hint}
+      className={cn(
+        "h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase",
+        machine === item.id ? "btn-on" : "border-line bg-inset text-fg",
+      )}
+      onClick={() => setMaster({ verbMachine: item.id })}
+      onPointerEnter={(event) => {
+        event.currentTarget.title = item.hint;
+      }}
+    >
+      {item.label}
+    </button>
+  ));
 }

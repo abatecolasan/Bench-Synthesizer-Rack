@@ -20,7 +20,7 @@ export const MODULES: ModuleMeta[] = [
   { id: "tread", label: "Tread", short: "TR", cable: "cable-tr", title: "TREAD", subtitle: "TR-8 · Dual drum voice" },
   { id: "maze", label: "Maze", short: "MZ", cable: "cable-mz", title: "MAZE", subtitle: "MZ-2 · Generative pair" },
   { id: "prism", label: "Prism", short: "PX", cable: "cable-px", title: "PRISM", subtitle: "PX-10 · Filter bank" },
-  { id: "desk", label: "Desk", short: "DK", cable: "cable-dk", title: "DESK", subtitle: "Mix and process" },
+  { id: "desk", label: "Desk", short: "DK", cable: "cable-dk", title: "DESK", subtitle: "Mix, echo, and reverb" },
 ];
 
 export const VOICE_IDS = ["undertone", "rivet", "latch", "tread", "maze", "prism"] as const;

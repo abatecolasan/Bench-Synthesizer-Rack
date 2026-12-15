@@ -48,7 +48,9 @@ function renderInto(state, patch, L, R, i, modSample) {
   state.phase += hz / sr;
   if (state.phase >= 1) state.phase -= 1;
   const saw = 2 * state.phase - 1;
-  const carrier = patch.carrier === "noise" ? noise(state) : saw;
+  const internal = patch.carrier === "noise" ? noise(state) : saw;
+  const ext = !!patch.ext;
+  const carrier = ext ? modSample || 0 : internal;
   const modulator = patch.mode === "vocoder" ? (modSample !== 0 ? modSample : noise(state)) : carrier;
   const shift = clamp(patch.shift | 0, 0, 9);
   let y = 0;
@@ -63,7 +65,7 @@ function renderInto(state, patch, L, R, i, modSample) {
     y += c * gain;
   }
   y *= 0.35 * (patch.volume == null ? 0.75 : patch.volume);
-  if (!playing) y = 0;
+  if (!playing && !ext) y = 0;
   y = Math.tanh(y * 1.2);
   L[i] = y;
   if (R !== L) R[i] = y;

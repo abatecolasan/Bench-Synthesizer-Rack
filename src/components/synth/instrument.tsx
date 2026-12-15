@@ -4,6 +4,7 @@ import { useMeter } from "@/lib/undertone/audio";
 import { useClock } from "@/lib/bench/clock";
 import { persistSynth, useSynth } from "@/lib/undertone/store";
 import { Knob } from "@/components/synth/knob";
+import { AudioBay } from "@/components/bench/bay";
 import {
   DESTS,
   NOTE_NAMES,
@@ -791,7 +792,10 @@ export function Instrument() {
 
         <SoundPanel />
         </div>
-        <Patchbay />
+        <div className="flex flex-col gap-3">
+          <Patchbay />
+          <AudioBay />
+        </div>
       </div>
 
       <div className="order-1">

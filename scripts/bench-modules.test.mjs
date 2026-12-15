@@ -174,3 +174,75 @@ test("prism program mode sounds and stop is hard-silent", () => {
   const quiet = render(prism, prism.createState(48000), { ...patch, playing: false }, 2000);
   assert.equal(rms(quiet), 0);
 });
+
+test("latch arp walks gated notes and stays finite", () => {
+  const state = latch.createState(48000);
+  const patch = latchPatch({
+    arp: true,
+    arpMode: "up",
+    arpOct: 1,
+    arpRate: 4,
+    arpGate: 0.6,
+    glide: 0,
+    steps: Array.from({ length: 32 }, (_, i) => (i === 0 ? 0 : i === 1 ? 12 : 7)),
+    gates: Array.from({ length: 32 }, (_, i) => i < 2),
+    decay: 0.2,
+    cutoff: 0.8,
+    egAmt: 0.2,
+  });
+  const early = latch.createState(48000);
+  render(latch, early, patch, 1600);
+  assert.equal(early.arpStep, 1);
+  const audio = render(latch, state, patch, 48000);
+  assert.equal(finite(audio), true);
+  assert.ok(rms(audio) > 0.01, `rms ${rms(audio)}`);
+  assert.ok(state.arpNext > 0);
+});
+
+test("prism filter passes external audio while its own clock is stopped", () => {
+  const state = prism.createState(48000);
+  const patch = {
+    playing: false,
+    ext: true,
+    volume: 0.9,
+    tune: 57,
+    carrier: "saw",
+    mode: "program",
+    res: 0.4,
+    shift: 0,
+    levels: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  };
+  const n = 4000;
+  const L = new Float32Array(n);
+  const R = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    prism.renderInto(state, patch, L, R, i, Math.sin(i * 0.15) * 0.5);
+  }
+  assert.equal(finite(L), true);
+  assert.ok(rms(L) > 0.01, `rms ${rms(L)}`);
+});
+
+test("reverb tank rings, stays finite, and shimmer is a different tail", () => {
+  const reverb = load("reverb");
+  function burst(machine) {
+    const state = reverb.createState(48000);
+    const patch = { machine, decay: 0.85, size: 0.8, tone: 0.6, color: 0.9 };
+    const n = 12000;
+    const L = new Float32Array(n);
+    const R = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = i < 200 ? (i % 2 === 0 ? 0.8 : -0.8) : 0;
+      reverb.renderInto(state, patch, x, L, R, i);
+    }
+    return L;
+  }
+  const hall = burst("hall");
+  const shimmer = burst("shimmer");
+  assert.equal(finite(hall), true);
+  assert.equal(finite(shimmer), true);
+  assert.ok(rms(hall.subarray(4000)) > 0.002, `hall tail ${rms(hall.subarray(4000))}`);
+  let diff = 0;
+  for (let i = 2000; i < hall.length; i++) diff += Math.abs(hall[i] - shimmer[i]);
+  assert.ok(diff > 1, `shimmer diff ${diff}`);
+});
+

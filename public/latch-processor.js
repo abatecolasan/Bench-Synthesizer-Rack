@@ -22,6 +22,11 @@ function createState(sr) {
     y4: 0,
     peak: 0,
     meterSamples: 0,
+    arpStep: 0,
+    arpNext: 0,
+    arpPick: 0,
+    arpOn: 0,
+    arpRng: 424242,
   };
 }
 
@@ -56,6 +61,41 @@ function cableMod(patch) {
   return mod;
 }
 
+function arpNotes(patch) {
+  const steps = patch.steps || [];
+  const gates = patch.gates || [];
+  const pool = [];
+  for (let i = 0; i < steps.length; i++) {
+    if (gates[i]) pool.push(clamp(steps[i] || 0, 0, 36));
+  }
+  if (!pool.length) pool.push(clamp(steps[0] || 0, 0, 36));
+  const octs = patch.arpOct === 2 || patch.arpOct === 3 ? patch.arpOct : 1;
+  const mode = patch.arpMode || "up";
+  const base = mode === "order" || mode === "random" ? pool.slice() : pool.slice().sort((a, b) => a - b);
+  const span = [];
+  for (let o = 0; o < octs; o++) {
+    for (let i = 0; i < base.length; i++) span.push(base[i] + o * 12);
+  }
+  if (mode === "down") span.reverse();
+  if (mode === "updown") {
+    const down = span.slice(0, -1).reverse();
+    if (down.length > 1) down.pop();
+    return span.concat(down);
+  }
+  if (mode === "converge") {
+    const out = [];
+    let lo = 0;
+    let hi = span.length - 1;
+    let flip = false;
+    while (lo <= hi) {
+      out.push(span[flip ? hi-- : lo++]);
+      flip = !flip;
+    }
+    return out;
+  }
+  return span;
+}
+
 function renderInto(state, patch, L, R, i) {
   const sr = state.sr;
   const playing = !!patch.playing;
@@ -72,14 +112,45 @@ function renderInto(state, patch, L, R, i) {
     else state.step = (state.step + 1) % 32;
     state.wasPlaying = 1;
     state.next = state.n + sp;
-    trig = gates[state.step] ? 1 : 0;
+    trig = !patch.arp && gates[state.step] ? 1 : 0;
     if (trig) state.stage = 1;
   }
   if (playing) state.wasPlaying = 1;
 
   const row = steps[state.step] || 0;
-  const target = 36 + clamp(row, 0, 36);
-  const glide = glides[state.step] ? 0.002 + (patch.glide || 0.2) * 0.01 : 1;
+  let target = 36 + clamp(row, 0, 36);
+  const rate = patch.arpRate === 1 || patch.arpRate === 4 || patch.arpRate === 8 ? patch.arpRate : 2;
+  const arpSp = Math.max(24, sp / rate);
+  if (patch.arp) {
+    const notes = arpNotes(patch);
+    if (playing && state.n >= state.arpNext) {
+      const opening = state.arpNext === 0;
+      if (!opening) {
+        if (patch.arpMode === "random") {
+          state.arpRng = (Math.imul(state.arpRng, 1664525) + 1013904223) >>> 0;
+          state.arpPick = notes.length ? state.arpRng % notes.length : 0;
+        } else {
+          state.arpStep = notes.length ? (state.arpStep + 1) % notes.length : 0;
+        }
+      }
+      state.arpOn = state.n;
+      state.arpNext = state.n + arpSp;
+      state.stage = 1;
+      if (!opening) state.env *= 0.2;
+    }
+    if (!playing) state.arpNext = 0;
+    const idx = (patch.arpMode === "random" ? state.arpPick : state.arpStep) % notes.length;
+    target = 36 + notes[idx];
+    const gate = clamp(patch.arpGate == null ? 0.55 : patch.arpGate, 0.08, 0.98);
+    if (playing && state.stage === 1 && state.n > state.arpOn + arpSp * gate) state.stage = 2;
+  }
+  const glide = patch.arp
+    ? patch.glide > 0.01
+      ? 0.002 + patch.glide * 0.02
+      : 1
+    : glides[state.step]
+      ? 0.002 + (patch.glide || 0.2) * 0.01
+      : 1;
   state.pitch += (target - state.pitch) * glide;
 
   const lfoHz = 0.05 * Math.pow(40, clamp(patch.lfoRate || 0.3, 0, 1));
@@ -93,10 +164,10 @@ function renderInto(state, patch, L, R, i) {
   const dec = Math.exp(-1 / (Math.max(0.02, patch.decay || 0.3) * sr));
   if (state.stage === 1) {
     state.env += (1 - state.env) * (1 - atk);
-    if (state.env > 0.98) state.stage = 2;
+    if (!patch.arp && state.env > 0.98) state.stage = 2;
   } else {
     state.env *= dec;
-    if (patch.sustain && gates[state.step] && playing) state.env = Math.max(state.env, 0.75);
+    if (patch.sustain && !patch.arp && gates[state.step] && playing) state.env = Math.max(state.env, 0.75);
   }
   patch._eg = state.env;
   const mod = cableMod(patch);

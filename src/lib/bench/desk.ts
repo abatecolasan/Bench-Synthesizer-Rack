@@ -3,7 +3,19 @@ import { VOICE_IDS, type VoiceId } from "@/lib/bench/modules";
 
 const KEY = "bench-desk-v1";
 
-export type Strip = { level: number; pan: number; mute: boolean; send: number };
+export type VerbMachine = "room" | "hall" | "plate" | "bloom" | "cloud" | "shimmer" | "chorale";
+
+export const VERB_MACHINES: { id: VerbMachine; label: string; hint: string }[] = [
+  { id: "room", label: "Room", hint: "Short and close. A small room with little wash." },
+  { id: "hall", label: "Hall", hint: "A long, smooth hall. The default." },
+  { id: "plate", label: "Plate", hint: "Bright and dense, like a metal plate." },
+  { id: "bloom", label: "Bloom", hint: "The tail swells in after the note, instead of hitting at once." },
+  { id: "cloud", label: "Cloud", hint: "Huge, dark, and slowly moving." },
+  { id: "shimmer", label: "Shimmer", hint: "The tail is pitched up an octave and fed back into the hall." },
+  { id: "chorale", label: "Chorale", hint: "A moderate tail with a strong chorus in the tank." },
+];
+
+export type Strip = { level: number; pan: number; mute: boolean; send: number; verb: number };
 
 export type DeskState = {
   channels: Record<VoiceId, Strip>;
@@ -12,14 +24,37 @@ export type DeskState = {
   delay: number;
   delayMix: number;
   feedback: number;
+  verb: number;
+  verbDecay: number;
+  verbSize: number;
+  verbTone: number;
+  verbColor: number;
+  verbMachine: VerbMachine;
   ready: boolean;
   setChannel: (id: VoiceId, partial: Partial<Strip>) => void;
-  setMaster: (partial: Partial<Pick<DeskState, "master" | "drive" | "delay" | "delayMix" | "feedback">>) => void;
+  setMaster: (
+    partial: Partial<
+      Pick<
+        DeskState,
+        | "master"
+        | "drive"
+        | "delay"
+        | "delayMix"
+        | "feedback"
+        | "verb"
+        | "verbDecay"
+        | "verbSize"
+        | "verbTone"
+        | "verbColor"
+        | "verbMachine"
+      >
+    >,
+  ) => void;
   hydrate: () => void;
 };
 
 function strip(level: number, pan = 0): Strip {
-  return { level, pan, mute: false, send: 0 };
+  return { level, pan, mute: false, send: 0, verb: 0 };
 }
 
 function fresh(): Record<VoiceId, Strip> {
@@ -39,6 +74,10 @@ function num(value: unknown, fallback: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
 }
 
+function machine(value: unknown): VerbMachine {
+  return VERB_MACHINES.some((item) => item.id === value) ? (value as VerbMachine) : "hall";
+}
+
 export const useDesk = create<DeskState>((set) => ({
   channels: fresh(),
   master: 0.85,
@@ -46,6 +85,12 @@ export const useDesk = create<DeskState>((set) => ({
   delay: 0.22,
   delayMix: 0.12,
   feedback: 0.25,
+  verb: 0.42,
+  verbDecay: 0.62,
+  verbSize: 0.7,
+  verbTone: 0.52,
+  verbColor: 0.55,
+  verbMachine: "hall",
   ready: false,
   setChannel: (id, partial) =>
     set((s) => ({
@@ -68,6 +113,7 @@ export const useDesk = create<DeskState>((set) => ({
             pan: num(row.pan, channels[id].pan, -1, 1),
             mute: !!row.mute,
             send: num(row.send, channels[id].send, 0, 1),
+            verb: num(row.verb, 0, 0, 1),
           };
         }
         return {
@@ -77,6 +123,12 @@ export const useDesk = create<DeskState>((set) => ({
           delay: num(saved.delay, s.delay, 0.02, 0.9),
           delayMix: num(saved.delayMix, s.delayMix, 0, 0.8),
           feedback: num(saved.feedback, s.feedback, 0, 0.75),
+          verb: num(saved.verb, s.verb, 0, 0.85),
+          verbDecay: num(saved.verbDecay, s.verbDecay, 0, 1),
+          verbSize: num(saved.verbSize, s.verbSize, 0, 1),
+          verbTone: num(saved.verbTone, s.verbTone, 0, 1),
+          verbColor: num(saved.verbColor, s.verbColor, 0, 1),
+          verbMachine: machine(saved.verbMachine),
           ready: true,
         };
       } catch {
@@ -99,6 +151,12 @@ export function persistDesk() {
       delay: s.delay,
       delayMix: s.delayMix,
       feedback: s.feedback,
+      verb: s.verb,
+      verbDecay: s.verbDecay,
+      verbSize: s.verbSize,
+      verbTone: s.verbTone,
+      verbColor: s.verbColor,
+      verbMachine: s.verbMachine,
     }),
   );
 }
