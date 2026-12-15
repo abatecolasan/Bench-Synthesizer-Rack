@@ -257,7 +257,7 @@ class BenchHost {
       this.verbs.set(id, verbSend);
       if (id !== "prism") {
         const tap = ctx.createGain();
-        node.connect(tap);
+        gain.connect(tap);
         for (const to of ["prism", "desk"] as const) {
           const route = ctx.createGain();
           route.gain.value = 0;
@@ -267,7 +267,7 @@ class BenchHost {
         }
       } else {
         const tap = ctx.createGain();
-        node.connect(tap);
+        gain.connect(tap);
         const route = ctx.createGain();
         route.gain.value = 0;
         tap.connect(route);

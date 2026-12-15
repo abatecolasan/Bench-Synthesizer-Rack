@@ -227,7 +227,7 @@ test("reverb tank rings, stays finite, and shimmer is a different tail", () => {
   function burst(machine) {
     const state = reverb.createState(48000);
     const patch = { machine, decay: 0.85, size: 0.8, tone: 0.6, color: 0.9 };
-    const n = 12000;
+    const n = 16000;
     const L = new Float32Array(n);
     const R = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -240,9 +240,68 @@ test("reverb tank rings, stays finite, and shimmer is a different tail", () => {
   const shimmer = burst("shimmer");
   assert.equal(finite(hall), true);
   assert.equal(finite(shimmer), true);
-  assert.ok(rms(hall.subarray(4000)) > 0.002, `hall tail ${rms(hall.subarray(4000))}`);
+  assert.ok(rms(hall.subarray(6000, 14000)) > 0.002, `hall tail ${rms(hall.subarray(6000, 14000))}`);
   let diff = 0;
   for (let i = 2000; i < hall.length; i++) diff += Math.abs(hall[i] - shimmer[i]);
   assert.ok(diff > 1, `shimmer diff ${diff}`);
+});
+
+test("shimmer tail climbs an octave and a fifth", () => {
+  const reverb = load("reverb");
+  const sr = 48000;
+  const n = Math.floor(sr * 1.6);
+  const state = reverb.createState(sr);
+  const L = new Float32Array(n);
+  const R = new Float32Array(n);
+  let maxd = 0;
+  for (let i = 0; i < n; i++) {
+    const x = i < sr * 0.45 ? Math.sin((i * 196 * 2 * Math.PI) / sr) * 0.4 : 0;
+    reverb.renderInto(state, { machine: "shimmer", decay: 0.75, size: 0.7, tone: 0.6, color: 0.8 }, x, L, R, i);
+    if (i && Math.abs(L[i] - L[i - 1]) > maxd) maxd = Math.abs(L[i] - L[i - 1]);
+  }
+  const tail = L.subarray(Math.floor(sr * 0.9), Math.floor(sr * 1.45));
+  const band = (freq) => {
+    let total = 0;
+    for (let f = freq * 0.92; f <= freq * 1.08; f += freq * 0.04) {
+      const c = 2 * Math.cos((2 * Math.PI * f) / sr);
+      let s0 = 0, s1 = 0, s2 = 0;
+      for (let i = 0; i < tail.length; i++) {
+        s0 = tail[i] + c * s1 - s2;
+        s2 = s1;
+        s1 = s0;
+      }
+      total += Math.abs(s1 * s1 + s2 * s2 - c * s1 * s2);
+    }
+    return total;
+  };
+  const fund = band(196);
+  assert.ok(band(392) > fund * 1.4, `octave ${band(392) / fund}`);
+  assert.ok(band(294) > fund * 0.7, `fifth ${band(294) / fund}`);
+  assert.ok(rms(tail) > 0.02, `tail ${rms(tail)}`);
+  assert.ok(maxd < 0.12, `click ${maxd}`);
+});
+
+test("reverb rooms decay instead of collapsing into noise", () => {
+  const reverb = load("reverb");
+  const sr = 48000;
+  const n = sr * 3;
+  for (const machine of ["room", "hall", "plate", "bloom", "cloud", "shimmer", "chorale"]) {
+    const state = reverb.createState(sr);
+    const patch = { machine, decay: 1, size: 1, tone: 1, color: 1 };
+    const L = new Float32Array(n);
+    const R = new Float32Array(n);
+    let stuck = 0;
+    for (let i = 0; i < n; i++) {
+      const x = i < sr * 0.35 ? Math.sin((i * 440 * 2 * Math.PI) / sr) * 0.7 : 0;
+      reverb.renderInto(state, patch, x, L, R, i);
+      if (!Number.isFinite(L[i]) || !Number.isFinite(R[i])) assert.fail(`${machine} produced a non-finite sample`);
+      if (Math.abs(L[i]) > 0.98) stuck++;
+    }
+    assert.ok(stuck < sr * 0.05, `${machine} saturated for ${stuck} samples`);
+    const late = rms(L.subarray(sr * 2));
+    const mid = rms(L.subarray(Math.floor(sr * 0.45), Math.floor(sr * 0.85)));
+    assert.ok(late < mid, `${machine} late ${late} grew past mid ${mid}`);
+    assert.ok(late < 0.35, `${machine} late rms ${late}`);
+  }
 });
 

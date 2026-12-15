@@ -272,7 +272,7 @@ function deskFrom(saved: Snap["desk"] | undefined) {
     delay: num(saved?.delay, 0.02, 0.9, current.delay),
     delayMix: num(saved?.delayMix, 0, 0.8, current.delayMix),
     feedback: num(saved?.feedback, 0, 0.75, current.feedback),
-    verb: num(saved?.verb, 0, 0.85, current.verb),
+    verb: num(saved?.verb, 0, 1, current.verb),
     verbDecay: num(saved?.verbDecay, 0, 1, current.verbDecay),
     verbSize: num(saved?.verbSize, 0, 1, current.verbSize),
     verbTone: num(saved?.verbTone, 0, 1, current.verbTone),

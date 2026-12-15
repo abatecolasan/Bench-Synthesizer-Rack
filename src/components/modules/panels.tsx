@@ -673,7 +673,7 @@ export function Desk() {
           <section className="plate p-3">
             <h2 className="mb-3 font-display text-lg tracking-widest text-fg uppercase">Reverb</h2>
             <p className="mb-3 text-sm leading-relaxed text-muted">
-              Seven rooms. Shimmer pitches the tail up an octave and sends it back through the hall. Patch any module into Desk verb, or raise a channel’s Verb knob.
+              Plate is a tight bright tank. Hall opens wider. Shimmer pitches the tail up an octave and a fifth. Cloud stretches from scattered echoes into a long wash. Mute a channel and its dry sound, send, and patch cables all stop.
             </p>
             <div className="mb-3 flex flex-wrap gap-1">
               {verbs}
@@ -756,16 +756,33 @@ function useVerbKnobs() {
   const size = useDesk((s) => s.verbSize);
   const tone = useDesk((s) => s.verbTone);
   const color = useDesk((s) => s.verbColor);
+  const machine = useDesk((s) => s.verbMachine);
   const setMaster = useDesk((s) => s.setMaster);
   return (
     <>
-      <Knob label="Mix" min={0} max={0.85} step={0.01} value={verb} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ verb: value })} />
+      <Knob label="Mix" min={0} max={1} step={0.01} value={verb} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ verb: value })} />
       <Knob label="Decay" min={0} max={1} step={0.01} value={decay} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ verbDecay: value })} />
       <Knob label="Size" min={0} max={1} step={0.01} value={size} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ verbSize: value })} />
       <Knob label="Tone" min={0} max={1} step={0.01} value={tone} format={(v) => `${Math.round(v * 100)}`} onChange={(value) => setMaster({ verbTone: value })} />
-      <Knob label="Color" min={0} max={1} step={0.01} value={color} format={(v) => `${Math.round(v * 100)}`} caption="shimmer" onChange={(value) => setMaster({ verbColor: value })} />
+      <Knob
+        label="Color"
+        min={0}
+        max={1}
+        step={0.01}
+        value={color}
+        format={(v) => `${Math.round(v * 100)}`}
+        caption={colorCaption(machine)}
+        onChange={(value) => setMaster({ verbColor: value })}
+      />
     </>
   );
+}
+
+function colorCaption(machine: string) {
+  if (machine === "shimmer") return "regen";
+  if (machine === "cloud") return "diffuse";
+  if (machine === "chorale") return "motion";
+  return "color";
 }
 
 function useVerbMachines() {

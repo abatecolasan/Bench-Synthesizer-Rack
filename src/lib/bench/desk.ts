@@ -123,7 +123,7 @@ export const useDesk = create<DeskState>((set) => ({
           delay: num(saved.delay, s.delay, 0.02, 0.9),
           delayMix: num(saved.delayMix, s.delayMix, 0, 0.8),
           feedback: num(saved.feedback, s.feedback, 0, 0.75),
-          verb: num(saved.verb, s.verb, 0, 0.85),
+          verb: num(saved.verb, s.verb, 0, 1),
           verbDecay: num(saved.verbDecay, s.verbDecay, 0, 1),
           verbSize: num(saved.verbSize, s.verbSize, 0, 1),
           verbTone: num(saved.verbTone, s.verbTone, 0, 1),
