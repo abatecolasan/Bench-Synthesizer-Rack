@@ -190,7 +190,8 @@ details > summary::-webkit-details-marker {
 .cable-lt { --cable: var(--color-sage); }
 .cable-tr { --cable: var(--color-amber); }
 .cable-mz { --cable: var(--color-rose); }
-.cable-px { --cable: var(--color-steel); }
+.cable-lm { --cable: var(--color-steel); }
+.cable-rt { --cable: var(--color-muted); }
 .cable-dk { --cable: var(--color-fg); }
 
 .btn-on {

@@ -29,7 +29,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Seven modules on one clock. Undertone, Rivet, Latch, Tread, Maze, Prism, and a Desk mixer. They keep playing when you switch panels.",
+          "Undertone, Rivet, Latch, Tread, Maze, and Loom on clocks from Ratchet, mixed on Desk. They keep playing when you switch panels.",
       },
       { name: "theme-color", content: "#0e0d0c" },
     ];

@@ -771,8 +771,8 @@ export function Instrument() {
           </div>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          {dirty ? "Your saved patch is loaded." : "Starts from 3-against-4, A minor."} Play and tempo are the master
-          clock above. Drag a knob up to raise it.
+          {dirty ? "Your saved patch is loaded." : "Starts from 3-against-4, A minor."} Play is the transport above. Tempo is on
+          Ratchet, and this module steps only when a clock is patched into it. Drag a knob up to raise it.
         </p>
       </section>
 

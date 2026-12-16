@@ -1,4 +1,4 @@
-export const MODULE_IDS = ["undertone", "rivet", "latch", "tread", "maze", "prism", "desk"] as const;
+export const MODULE_IDS = ["undertone", "rivet", "latch", "tread", "maze", "loom", "ratchet", "desk"] as const;
 
 export type ModuleId = (typeof MODULE_IDS)[number];
 
@@ -19,11 +19,12 @@ export const MODULES: ModuleMeta[] = [
   { id: "latch", label: "Latch", short: "LT", cable: "cable-lt", title: "LATCH", subtitle: "LT-32 · Sequenced oscillator" },
   { id: "tread", label: "Tread", short: "TR", cable: "cable-tr", title: "TREAD", subtitle: "TR-8 · Dual drum voice" },
   { id: "maze", label: "Maze", short: "MZ", cable: "cable-mz", title: "MAZE", subtitle: "MZ-2 · Generative pair" },
-  { id: "prism", label: "Prism", short: "PX", cable: "cable-px", title: "PRISM", subtitle: "PX-10 · Filter bank" },
+  { id: "loom", label: "Loom", short: "LM", cable: "cable-lm", title: "LOOM", subtitle: "LM-4 · Paraphonic" },
+  { id: "ratchet", label: "Ratchet", short: "RT", cable: "cable-rt", title: "RATCHET", subtitle: "Clocks" },
   { id: "desk", label: "Desk", short: "DK", cable: "cable-dk", title: "DESK", subtitle: "Mix, echo, and reverb" },
 ];
 
-export const VOICE_IDS = ["undertone", "rivet", "latch", "tread", "maze", "prism"] as const;
+export const VOICE_IDS = ["undertone", "rivet", "latch", "tread", "maze", "loom"] as const;
 
 export type VoiceId = (typeof VOICE_IDS)[number];
 
@@ -33,4 +34,8 @@ export function moduleMeta(id: ModuleId) {
 
 export function cableId(from: string, to: string) {
   return `${from}>${to}`;
+}
+
+export function isVoice(id: ModuleId): id is VoiceId {
+  return id !== "desk" && id !== "ratchet";
 }

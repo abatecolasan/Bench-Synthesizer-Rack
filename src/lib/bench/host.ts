@@ -7,8 +7,9 @@ import { useRivet } from "@/lib/rivet/store";
 import { useClock } from "@/lib/bench/clock";
 import { useDesk } from "@/lib/bench/desk";
 import { VOICE_IDS, type VoiceId } from "@/lib/bench/modules";
-import { useRoutes } from "@/lib/bench/routes";
-import { useLatch, useMaze, usePrism, useTread } from "@/lib/modules/voices";
+import { notesFor, onPlayed, usePlay } from "@/lib/bench/play";
+import { clockDivision, clockFor, useRoutes } from "@/lib/bench/routes";
+import { useLatch, useLoom, useMaze, useTread } from "@/lib/modules/voices";
 
 const FILES: Record<VoiceId, string> = {
   undertone: "/undertone-processor.js",
@@ -16,7 +17,7 @@ const FILES: Record<VoiceId, string> = {
   latch: "/latch-processor.js",
   tread: "/tread-processor.js",
   maze: "/maze-processor.js",
-  prism: "/prism-processor.js",
+  loom: "/loom-processor.js",
 };
 
 function undertonePatch() {
@@ -44,7 +45,6 @@ class BenchHost {
   private verbs = new Map<VoiceId, GainNode>();
   private routeGains = new Map<string, GainNode>();
   private dry = new Map<VoiceId, GainNode>();
-  private prismBus: GainNode | null = null;
   private verbNode: AudioWorkletNode | null = null;
   private verbReturn: GainNode | null = null;
   private master: GainNode | null = null;
@@ -52,8 +52,6 @@ class BenchHost {
   private delay: DelayNode | null = null;
   private delayMix: GainNode | null = null;
   private feedback: GainNode | null = null;
-  private mod: MediaStreamAudioSourceNode | null = null;
-  private mic: MediaStream | null = null;
   private bound = false;
   private booting: Promise<void> | null = null;
   private strikes = new Set<(voice: number, step: number, accent: boolean) => void>();
@@ -84,21 +82,29 @@ class BenchHost {
     if (id === "latch") return useLatch.getState().patch;
     if (id === "tread") return useTread.getState().patch;
     if (id === "maze") return useMaze.getState().patch;
-    return usePrism.getState().patch;
+    return useLoom.getState().patch;
   }
 
   flush(id: VoiceId) {
     const node = this.nodes.get(id);
     if (!node) return;
     const clock = useClock.getState();
-    const patch = {
-      ...this.patchFor(id),
-      bpm: clock.bpm,
-      playing: clock.playing && clock.armed[id],
+    const cable = clockFor(id);
+    const play = usePlay.getState();
+    const patch: Record<string, unknown> = {
+      ...(this.patchFor(id) as object),
+      bpm: clock.bpm / clockDivision(cable?.from),
+      playing: clock.playing && clock.armed[id] && !!cable,
       syncFrame: clock.startFrame,
     };
-    if (id === "prism") {
-      (patch as { ext?: boolean }).ext = useRoutes.getState().cables.some((cable) => cable.to === "prism");
+    if (id === "latch") {
+      const notes = notesFor("latch");
+      patch.live = notes.length ? notes[notes.length - 1]! : -1;
+      patch.bend = play.bend;
+    }
+    if (id === "loom") {
+      patch.notes = notesFor("loom").slice(0, 4);
+      patch.bend = play.bend;
     }
     node.port.postMessage({ type: "patch", patch });
   }
@@ -147,17 +153,9 @@ class BenchHost {
     const now = this.ctx.currentTime;
     for (const [key, gain] of this.routeGains) {
       const hit = cables.find((cable) => `${cable.from}>${cable.to}` === key);
-      const intoFilter = key.endsWith(">prism");
-      const level = hit ? Math.min(1, Math.max(0, hit.amount)) * (intoFilter ? 1 : 0.85) : 0;
+      const level = hit ? Math.min(1, Math.max(0, hit.amount)) * 0.85 : 0;
       gain.gain.setTargetAtTime(level, now, 0.02);
     }
-    for (const id of VOICE_IDS) {
-      const thru = this.dry.get(id);
-      if (!thru) continue;
-      const taken = id !== "prism" && cables.some((cable) => cable.from === id && cable.to === "prism");
-      thru.gain.setTargetAtTime(taken ? 0 : 1, now, 0.03);
-    }
-    this.flush("prism");
   }
 
   private bind() {
@@ -169,9 +167,12 @@ class BenchHost {
     useLatch.subscribe(() => this.flush("latch"));
     useTread.subscribe(() => this.flush("tread"));
     useMaze.subscribe(() => this.flush("maze"));
-    usePrism.subscribe(() => this.flush("prism"));
+    useLoom.subscribe(() => this.flush("loom"));
     useDesk.subscribe(() => this.applyDesk());
-    useRoutes.subscribe(() => this.applyRoutes());
+    useRoutes.subscribe(() => {
+      this.applyRoutes();
+      this.broadcast();
+    });
   }
 
   private onMeter(id: VoiceId, data: { type?: string; meter?: never }) {
@@ -212,10 +213,6 @@ class BenchHost {
     const delay = ctx.createDelay(1.2);
     const delayMix = ctx.createGain();
     const feedback = ctx.createGain();
-    const prismBus = ctx.createGain();
-    prismBus.channelCount = 2;
-    prismBus.channelCountMode = "explicit";
-    prismBus.channelInterpretation = "speakers";
     const verbBus = ctx.createGain();
     const verb = new AudioWorkletNode(ctx, "reverb", {
       numberOfInputs: 1,
@@ -236,12 +233,9 @@ class BenchHost {
 
     for (const id of VOICE_IDS) {
       const node = new AudioWorkletNode(ctx, id, {
-        numberOfInputs: id === "prism" ? 1 : 0,
+        numberOfInputs: 0,
         numberOfOutputs: 1,
         outputChannelCount: [2],
-        ...(id === "prism"
-          ? { channelCount: 2, channelCountMode: "explicit" as const, channelInterpretation: "speakers" as const }
-          : {}),
       });
       node.port.onmessage = (event: MessageEvent<{ type?: string; meter?: never; voice?: number; step?: number; accent?: boolean }>) => {
         const data = event.data;
@@ -272,34 +266,20 @@ class BenchHost {
       this.dry.set(id, thru);
       this.sends.set(id, send);
       this.verbs.set(id, verbSend);
-      if (id !== "prism") {
-        const tap = ctx.createGain();
-        gain.connect(tap);
-        for (const to of ["prism", "desk"] as const) {
-          const route = ctx.createGain();
-          route.gain.value = 0;
-          tap.connect(route);
-          route.connect(to === "prism" ? prismBus : verbBus);
-          this.routeGains.set(`${id}>${to}`, route);
-        }
-      } else {
-        const tap = ctx.createGain();
-        gain.connect(tap);
-        const route = ctx.createGain();
-        route.gain.value = 0;
-        tap.connect(route);
-        route.connect(verbBus);
-        this.routeGains.set("prism>desk", route);
-      }
+      const tap = ctx.createGain();
+      gain.connect(tap);
+      const route = ctx.createGain();
+      route.gain.value = 0;
+      tap.connect(route);
+      route.connect(verbBus);
+      this.routeGains.set(`${id}>desk`, route);
     }
-    prismBus.connect(this.nodes.get("prism")!);
     this.ctx = ctx;
     this.master = master;
     this.shaper = shaper;
     this.delay = delay;
     this.delayMix = delayMix;
     this.feedback = feedback;
-    this.prismBus = prismBus;
     this.verbNode = verb;
     this.verbReturn = verbReturn;
     this.bind();
@@ -307,32 +287,14 @@ class BenchHost {
     this.applyDesk();
     this.applyRoutes();
   }
-
-  async setMic(on: boolean) {
-    await this.boot();
-    if (!on) {
-      this.mod?.disconnect();
-      this.mod = null;
-      this.mic?.getTracks().forEach((track) => track.stop());
-      this.mic = null;
-      return;
-    }
-    if (!this.ctx || !navigator.mediaDevices?.getUserMedia) throw new Error("This browser has no microphone input");
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
-    this.mod?.disconnect();
-    this.mic?.getTracks().forEach((track) => track.stop());
-    const src = this.ctx.createMediaStreamSource(stream);
-    if (this.prismBus) src.connect(this.prismBus);
-    this.mod = src;
-    this.mic = stream;
-  }
-
-  get micOn() {
-    return !!this.mic;
-  }
 }
 
 export const host = new BenchHost();
+
+onPlayed(() => {
+  if (!host.ctx) void host.boot();
+  else host.broadcast();
+});
 
 export function boot() {
   return host.boot();

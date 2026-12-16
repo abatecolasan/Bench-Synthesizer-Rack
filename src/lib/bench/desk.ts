@@ -64,7 +64,7 @@ function fresh(): Record<VoiceId, Strip> {
     latch: strip(0.7, -0.15),
     tread: strip(0.7, 0.15),
     maze: strip(0.65, -0.3),
-    prism: strip(0.6, 0.3),
+    loom: strip(0.6, 0.3),
   };
 }
 
@@ -105,8 +105,10 @@ export const useDesk = create<DeskState>((set) => ({
         if (!raw) return { ready: true };
         const saved = JSON.parse(raw) as Partial<DeskState> & { channels?: Record<string, Partial<Strip>> };
         const channels = fresh();
+        const rows: Record<string, Partial<Strip>> = { ...((saved.channels ?? {}) as Record<string, Partial<Strip>>) };
+        if (!rows.loom && rows.prism) rows.loom = rows.prism;
         for (const id of VOICE_IDS) {
-          const row = saved.channels?.[id];
+          const row = rows[id];
           if (!row) continue;
           channels[id] = {
             level: num(row.level, channels[id].level, 0, 1),

@@ -26,7 +26,7 @@ function createState(sr) {
     arpNext: 0,
     arpPick: 0,
     arpOn: 0,
-    arpRng: 424242,
+    liveNote: -1,
   };
 }
 
@@ -144,13 +144,30 @@ function renderInto(state, patch, L, R, i) {
     const gate = clamp(patch.arpGate == null ? 0.55 : patch.arpGate, 0.08, 0.98);
     if (playing && state.stage === 1 && state.n > state.arpOn + arpSp * gate) state.stage = 2;
   }
-  const glide = patch.arp
+  const live = typeof patch.live === "number" && patch.live >= 0 ? patch.live : -1;
+  if (live >= 0) {
+    const bend = typeof patch.bend === "number" ? patch.bend : 0;
+    target = live + bend;
+    if (state.liveNote !== live) {
+      state.liveNote = live;
+      state.stage = 1;
+      state.env *= 0.35;
+    }
+  } else if (state.liveNote >= 0) {
+    state.liveNote = -1;
+    state.stage = 2;
+  }
+  const glide = patch.arp && live < 0
     ? patch.glide > 0.01
       ? 0.002 + patch.glide * 0.02
       : 1
-    : glides[state.step]
-      ? 0.002 + (patch.glide || 0.2) * 0.01
-      : 1;
+    : live >= 0
+      ? patch.glide > 0.01
+        ? 0.004 + patch.glide * 0.04
+        : 1
+      : glides[state.step]
+        ? 0.002 + (patch.glide || 0.2) * 0.01
+        : 1;
   state.pitch += (target - state.pitch) * glide;
 
   const lfoHz = 0.05 * Math.pow(40, clamp(patch.lfoRate || 0.3, 0, 1));
@@ -162,7 +179,9 @@ function renderInto(state, patch, L, R, i) {
 
   const atk = Math.exp(-1 / (Math.max(0.001, patch.attack || 0.005) * sr));
   const dec = Math.exp(-1 / (Math.max(0.02, patch.decay || 0.3) * sr));
-  if (state.stage === 1) {
+  if (live >= 0) {
+    state.env += (1 - state.env) * (1 - atk);
+  } else if (state.stage === 1) {
     state.env += (1 - state.env) * (1 - atk);
     if (!patch.arp && state.env > 0.98) state.stage = 2;
   } else {
@@ -185,7 +204,7 @@ function renderInto(state, patch, L, R, i) {
   const fHz = 40 * Math.pow(12000 / 40, cut);
   let y = ladder(state, osc, fHz, patch.res || 0.2);
   const amp = clamp(state.env + mod.vca, 0, 1.4);
-  y *= amp * (patch.volume == null ? 0.75 : patch.volume) * (playing ? 1 : state.env);
+  y *= amp * (patch.volume == null ? 0.75 : patch.volume) * (playing || live >= 0 ? 1 : state.env);
   y = Math.tanh(y * 1.4);
   L[i] = y;
   if (R !== L) R[i] = y;

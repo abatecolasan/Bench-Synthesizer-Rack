@@ -5,7 +5,7 @@ const KEYS = {
   latch: "latch-patch-v1",
   tread: "tread-patch-v1",
   maze: "maze-patch-v1",
-  prism: "prism-patch-v1",
+  loom: "loom-patch-v1",
 };
 
 export type LatchPatch = {
@@ -68,14 +68,22 @@ export type MazePatch = {
   decay: number;
 };
 
-export type PrismPatch = {
+export type LoomPatch = {
   volume: number;
-  tune: number;
-  carrier: "saw" | "noise";
-  mode: "program" | "vocoder";
+  wave: "saw" | "pulse";
+  pw: number;
+  root: number;
+  intervals: number[];
+  spread: number;
+  cutoff: number;
   res: number;
-  shift: number;
-  levels: number[];
+  egAmt: number;
+  attack: number;
+  decay: number;
+  sustain: number;
+  release: number;
+  steps: number[];
+  gates: boolean[];
 };
 
 function row(pattern: string, length: number, fallback = 0) {
@@ -208,28 +216,40 @@ export const MAZE_PRESETS = [
   { name: "Folded", blurb: "The wavefolder is pushed and both lanes flip often.", patch: mazeFold() },
 ];
 
-export function prismVowel(): PrismPatch {
+export function loomDrift(): LoomPatch {
+  const gates = Array.from({ length: 32 }, (_, i) => i % 8 === 0);
+  const steps = Array.from({ length: 32 }, (_, i) => (i % 16 === 0 ? 0 : i % 16 === 8 ? 7 : 0));
   return {
-    volume: 0.75,
-    tune: 57,
-    carrier: "saw",
-    mode: "program",
-    res: 0.62,
-    shift: 0,
-    levels: [0.2, 0.85, 0.35, 0.15, 0.7, 0.25, 0.1, 0.45, 0.15, 0.05],
+    volume: 0.72,
+    wave: "saw",
+    pw: 0.5,
+    root: 48,
+    intervals: [7, 12, 19],
+    spread: 0.35,
+    cutoff: 0.34,
+    res: 0.18,
+    egAmt: 0.42,
+    attack: 0.08,
+    decay: 0.45,
+    sustain: 0.8,
+    release: 1.1,
+    steps,
+    gates,
   };
 }
 
-export function prismTalk(): PrismPatch {
-  const patch = prismVowel();
-  patch.mode = "vocoder";
-  patch.shift = 2;
+export function loomPulse(): LoomPatch {
+  const patch = loomDrift();
+  patch.wave = "pulse";
+  patch.pw = 0.32;
+  patch.intervals = [3, 10, 15];
+  patch.cutoff = 0.48;
   return patch;
 }
 
-export const PRISM_PRESETS = [
-  { name: "Vowel", blurb: "Ten bands held like a filter bank. A saw is the carrier.", patch: prismVowel() },
-  { name: "Talk", blurb: "Vocoder mode. Noise, or a mic, shapes the bands.", patch: prismTalk() },
+export const LOOM_PRESETS = [
+  { name: "Fifths", blurb: "Four oscillators stacked in fifths. A slow filter. The sequence taps the root.", patch: loomDrift() },
+  { name: "Pulse stack", blurb: "Pulse waves a minor third apart. A little more filter.", patch: loomPulse() },
 ];
 
 function clone<T>(value: T): T {
@@ -283,7 +303,7 @@ function makeStore<T>(key: string, initial: T, presets: { name: string; patch: T
 export const useLatch = makeStore(KEYS.latch, latchBass(), LATCH_PRESETS);
 export const useTread = makeStore(KEYS.tread, treadKit(), TREAD_PRESETS);
 export const useMaze = makeStore(KEYS.maze, mazeDrift(), MAZE_PRESETS);
-export const usePrism = makeStore(KEYS.prism, prismVowel(), PRISM_PRESETS);
+export const useLoom = makeStore(KEYS.loom, loomDrift(), LOOM_PRESETS);
 
 export function persistVoice(key: keyof typeof KEYS, read: () => { patch: unknown; presetName: string; dirty: boolean; ready: boolean }) {
   if (typeof window === "undefined") return;

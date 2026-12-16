@@ -399,7 +399,7 @@ export function Rivet() {
         <PathBay
           title="Patchbay"
           paths={[
-            { id: "seq", label: "Clock → Steps", hint: "The master clock steps every voice. Length makes that voice loop early, so the parts can disagree." },
+            { id: "seq", label: "Clock → Steps", hint: "Ratchet steps every voice when a clock is patched here. Length makes that voice loop early, so the parts can disagree." },
             { id: "choke", label: "Hat choke", hint: "A closed hat cuts the open hat. An open hat cuts the closed hat." },
             { id: "acc", label: "Accent → Level", hint: "Accent hits harder. On the agogo, accent plays the higher bell." },
             { id: "mix", label: "Voices → Desk", hint: "Each voice has level and pan, then the mix leaves on the brass cable into Rivet’s Desk channel." },

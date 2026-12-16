@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
-import { host } from "@/lib/bench/host";
 import { useDesk, VERB_MACHINES } from "@/lib/bench/desk";
 import type { VoiceId } from "@/lib/bench/modules";
 import { Bay, PathBay } from "@/components/bench/bay";
+import { Keyboard } from "@/components/bench/keys";
 import { Knob } from "@/components/synth/knob";
 import {
   LATCH_PRESETS,
   MAZE_PRESETS,
-  PRISM_PRESETS,
   TREAD_PRESETS,
   persistVoice,
   useLatch,
   useMaze,
-  usePrism,
   useTread,
   type LatchPatch,
   type TreadPatch,
@@ -160,6 +158,7 @@ export function Latch() {
               <Knob label="Level" min={0} max={1} step={0.01} value={patch.volume} format={(v) => `${Math.round(v * 100)}`} onChange={(volume) => setPatch((p) => ({ ...p, volume }))} />
             </div>
           </section>
+          <Keyboard target="latch" />
           <section className="plate p-3">
             <div className="mb-3 flex items-baseline justify-between gap-3">
               <h2 className="font-display text-lg tracking-widest text-fg uppercase">Arp</h2>
@@ -515,134 +514,10 @@ export function Maze() {
           title="Patchbay"
           paths={[
             { id: "a", label: "Lane A → Osc A", hint: "Lane A’s low bits pick a pentatonic step and tune oscillator A. That normal is always on." },
-            { id: "b", label: "Lane B → Osc B", hint: "Lane B tunes oscillator B. Divide slows that lane against the master clock." },
+            { id: "b", label: "Lane B → Osc B", hint: "Lane B tunes oscillator B. Divide slows that lane against the clock Ratchet has patched in." },
             { id: "fold", label: "Mix → Folder", hint: "Both oscillators mix, then the folder reflects the wave. Fold sets how hard." },
             { id: "eg", label: "EG → Filter", hint: "Each clock tick opens the filter by EG amt, then the decay lets it close." },
             { id: "out", label: "Filter → Desk", hint: "The filtered mix leaves on the rose cable into this module’s Desk channel." },
-          ]}
-        />
-      </div>
-    </div>
-  );
-}
-
-export function Prism() {
-  const patch = usePrism((s) => s.patch);
-  const presetName = usePrism((s) => s.presetName);
-  const dirty = usePrism((s) => s.dirty);
-  const ready = usePrism((s) => s.ready);
-  const [mic, setMic] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    usePrism.getState().hydrate();
-  }, []);
-  useEffect(() => {
-    if (!ready) return;
-    const id = window.setTimeout(() => persistVoice("prism", () => usePrism.getState()), 200);
-    return () => window.clearTimeout(id);
-  }, [patch, presetName, dirty, ready]);
-  const preset = PRISM_PRESETS.find((item) => item.name === presetName);
-
-  async function toggleMic() {
-    setError(null);
-    try {
-      await host.setMic(!mic);
-      setMic(!mic);
-    } catch (err) {
-      setMic(false);
-      setError(err instanceof Error ? err.message : "Microphone blocked");
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      <Head title="PRISM" subtitle="PX-10 · Filter bank" />
-      <Presets name={presetName} dirty={dirty} blurb={preset?.blurb} items={PRISM_PRESETS} onLoad={(name) => usePrism.getState().loadPreset(name)} />
-      <div className="bench-split">
-        <div className="flex flex-col gap-3">
-          <section className="plate p-3">
-            <div className="mb-3 flex flex-wrap gap-1">
-              {(["program", "vocoder"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={patch.mode === mode}
-                  className={cn(
-                    "h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase",
-                    patch.mode === mode ? "btn-on" : "border-line bg-inset text-fg",
-                  )}
-                  onClick={() => usePrism.getState().update((p) => ({ ...p, mode }))}
-                >
-                  {mode}
-                </button>
-              ))}
-              {(["saw", "noise"] as const).map((carrier) => (
-                <button
-                  key={carrier}
-                  type="button"
-                  aria-pressed={patch.carrier === carrier}
-                  className={cn(
-                    "h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase",
-                    patch.carrier === carrier ? "btn-on" : "border-line bg-inset text-fg",
-                  )}
-                  onClick={() => usePrism.getState().update((p) => ({ ...p, carrier }))}
-                >
-                  {carrier}
-                </button>
-              ))}
-              <button
-                type="button"
-                aria-pressed={mic}
-                className={cn(
-                  "h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase",
-                  mic ? "btn-on" : "border-line bg-inset text-fg",
-                )}
-                onClick={() => void toggleMic()}
-              >
-                {mic ? "Mic on" : "Mic"}
-              </button>
-            </div>
-            {error ? <p className="mb-3 text-sm text-spice">{error}</p> : null}
-            <div className="grid grid-cols-3 gap-3">
-              <Knob label="Tune" min={36} max={84} step={1} value={patch.tune} format={(v) => String(Math.round(v))} caption="note" onChange={(tune) => usePrism.getState().update((p) => ({ ...p, tune }))} />
-              <Knob label="Res" min={0} max={1} step={0.01} value={patch.res} format={(v) => `${Math.round(v * 100)}`} onChange={(res) => usePrism.getState().update((p) => ({ ...p, res }))} />
-              <Knob label="Shift" min={0} max={9} step={1} value={patch.shift} readout={String(patch.shift)} caption="bands" onChange={(shift) => usePrism.getState().update((p) => ({ ...p, shift }))} />
-              <Knob label="Level" min={0} max={1} step={0.01} value={patch.volume} format={(v) => `${Math.round(v * 100)}`} onChange={(volume) => usePrism.getState().update((p) => ({ ...p, volume }))} />
-            </div>
-          </section>
-          <section className="plate p-3">
-            <h2 className="mb-3 font-display text-lg tracking-widest text-fg uppercase">Ten bands</h2>
-            <div className="grid grid-cols-5 gap-2 xl:grid-cols-10">
-              {patch.levels.map((level, index) => (
-                <Knob
-                  key={index}
-                  label={`${index + 1}`}
-                  size="sm"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={level}
-                  format={(v) => `${Math.round(v * 100)}`}
-                  onChange={(value) =>
-                    usePrism.getState().update((p) => {
-                      const levels = [...p.levels];
-                      levels[index] = value;
-                      return { ...p, levels };
-                    })
-                  }
-                />
-              ))}
-            </div>
-          </section>
-        </div>
-        <PathBay
-          title="Patchbay"
-          paths={[
-            { id: "car", label: "Carrier → Bands", hint: "The saw or noise is split across ten bandpass filters. A cable into Prism takes that module off its dry channel and through these bands." },
-            { id: "mod", label: "Mod → Followers", hint: mic ? "The microphone is the modulator." : "Noise is the modulator until you turn the mic on. Vocoder mode uses it. Program mode ignores it." },
-            { id: "shift", label: "Shift", hint: "Shift rotates which modulator band opens which carrier band." },
-            { id: "vca", label: "Sliders → VCAs", hint: "Each slider is that band’s level. In vocoder mode the slider scales the follower." },
-            { id: "out", label: "Sum → Desk", hint: "The ten bands sum and leave on the steel cable into this module’s Desk channel." },
           ]}
         />
       </div>
@@ -689,7 +564,7 @@ export function Desk() {
             { id: "lt", label: "Latch → Ch", hint: "Latch’s output is normalled into the green channel." },
             { id: "tr", label: "Tread → Ch", hint: "Tread’s output is normalled into the amber channel." },
             { id: "mz", label: "Maze → Ch", hint: "Maze’s output is normalled into the rose channel." },
-            { id: "px", label: "Prism → Ch", hint: "Prism’s output is normalled into the steel channel." },
+            { id: "lm", label: "Loom → Ch", hint: "Loom’s output is normalled into the steel channel." },
             { id: "send", label: "Send → Delay", hint: "Each strip’s send taps that channel into the master delay." },
             { id: "verb", label: "Verb → Tank", hint: "Each strip’s Verb knob, or a cable into Desk verb, feeds the reverb. The room, decay, and shimmer are here." },
           ]}
@@ -708,7 +583,7 @@ function useDeskChannels() {
     ["latch", "LT"],
     ["tread", "TR"],
     ["maze", "MZ"],
-    ["prism", "PX"],
+    ["loom", "LM"],
   ] as const;
   return names.map(([id, label]) => {
     const strip = channels[id];

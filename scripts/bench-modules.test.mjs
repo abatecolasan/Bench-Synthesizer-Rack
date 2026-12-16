@@ -31,7 +31,7 @@ function finite(buf) {
 const latch = load("latch");
 const tread = load("tread");
 const maze = load("maze");
-const prism = load("prism");
+const loom = load("loom");
 
 function latchPatch(over = {}) {
   return {
@@ -157,22 +157,71 @@ test("maze stays finite and audible, and the lane moves", () => {
   assert.equal(state.stepA, 2);
 });
 
-test("prism program mode sounds and stop is hard-silent", () => {
+test("loom stacks four oscillators and a held note plays with the clock stopped", () => {
+  const patch = {
+    playing: false,
+    volume: 0.8,
+    wave: "saw",
+    pw: 0.5,
+    root: 48,
+    intervals: [7, 12, 19],
+    spread: 0.2,
+    cutoff: 0.7,
+    res: 0.1,
+    egAmt: 0.2,
+    attack: 0.001,
+    decay: 0.2,
+    sustain: 0.8,
+    release: 0.05,
+    steps: Array.from({ length: 32 }, () => 0),
+    gates: Array.from({ length: 32 }, () => true),
+    notes: [60, 64, 67, 72],
+  };
+  const audio = render(loom, loom.createState(48000), patch, 8000);
+  assert.equal(finite(audio), true);
+  assert.ok(rms(audio) > 0.02, `rms ${rms(audio)}`);
+  const quiet = loom.createState(48000);
+  render(loom, quiet, { ...patch, notes: [] }, 48000);
+  const tail = render(loom, quiet, { ...patch, notes: [] }, 4000);
+  assert.ok(rms(tail) < 0.01, `tail ${rms(tail)}`);
+});
+
+test("loom sequence advances only while a clock is playing", () => {
+  const state = loom.createState(48000);
   const patch = {
     playing: true,
-    volume: 0.8,
-    tune: 57,
-    carrier: "saw",
-    mode: "program",
-    res: 0.5,
-    shift: 0,
-    levels: [0.2, 0.9, 0.4, 0.2, 0.8, 0.3, 0.15, 0.5, 0.2, 0.1],
+    bpm: 120,
+    volume: 0.7,
+    wave: "saw",
+    pw: 0.5,
+    root: 48,
+    intervals: [7, 12, 19],
+    spread: 0,
+    cutoff: 0.5,
+    res: 0.1,
+    egAmt: 0.3,
+    attack: 0.001,
+    decay: 0.2,
+    sustain: 0.7,
+    release: 0.2,
+    steps: Array.from({ length: 32 }, () => 0),
+    gates: Array.from({ length: 32 }, () => true),
+    notes: [],
   };
-  const audio = render(prism, prism.createState(48000), patch, 8000);
-  assert.equal(finite(audio), true);
-  assert.ok(rms(audio) > 0.01, `rms ${rms(audio)}`);
-  const quiet = render(prism, prism.createState(48000), { ...patch, playing: false }, 2000);
-  assert.equal(rms(quiet), 0);
+  loom.align(state, patch, 0);
+  render(loom, state, patch, 9000);
+  assert.ok(state.step > 0);
+});
+
+test("latch keyboard holds while the clock is stopped, then decays", () => {
+  const state = latch.createState(48000);
+  const patch = latchPatch({ playing: false, live: 60, glide: 0, attack: 0.001, decay: 0.15, sustain: false });
+  render(latch, state, patch, 24000);
+  const held = render(latch, state, patch, 48000);
+  assert.equal(finite(held), true);
+  assert.ok(rms(held) > 0.04, `held ${rms(held)}`);
+  const released = render(latch, state, { ...patch, live: -1 }, 48000);
+  assert.ok(rms(released) < rms(held) * 0.45, `released ${rms(released)} held ${rms(held)}`);
 });
 
 test("latch arp walks gated notes and stays finite", () => {
@@ -197,68 +246,6 @@ test("latch arp walks gated notes and stays finite", () => {
   assert.equal(finite(audio), true);
   assert.ok(rms(audio) > 0.01, `rms ${rms(audio)}`);
   assert.ok(state.arpNext > 0);
-});
-
-test("prism filter passes external audio while its own clock is stopped", () => {
-  const state = prism.createState(48000);
-  const patch = {
-    playing: false,
-    ext: true,
-    volume: 0.9,
-    tune: 57,
-    carrier: "saw",
-    mode: "program",
-    res: 0.4,
-    shift: 0,
-    levels: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-  };
-  const n = 4000;
-  const L = new Float32Array(n);
-  const R = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    prism.renderInto(state, patch, L, R, i, Math.sin(i * 0.15) * 0.5);
-  }
-  assert.equal(finite(L), true);
-  assert.ok(rms(L) > 0.01, `rms ${rms(L)}`);
-});
-
-test("prism bands select low and high frequencies on an external input", () => {
-  const sr = 48000;
-  function energy(levels, freq) {
-    const state = prism.createState(sr);
-    const n = sr;
-    const L = new Float32Array(n);
-    const patch = {
-      playing: true,
-      ext: true,
-      volume: 0.8,
-      tune: 57,
-      carrier: "saw",
-      mode: "program",
-      res: 0.7,
-      shift: 0,
-      levels,
-    };
-    const w = (2 * Math.PI * freq) / sr;
-    const c = 2 * Math.cos(w);
-    let s0 = 0;
-    let s1 = 0;
-    let s2 = 0;
-    for (let i = 0; i < n; i++) {
-      const x = Math.sin((2 * Math.PI * 120 * i) / sr) * 0.35 + Math.sin((2 * Math.PI * 2000 * i) / sr) * 0.35;
-      prism.renderInto(state, patch, L, L, i, x);
-      if (i > sr * 0.25) {
-        s0 = L[i] + c * s1 - s2;
-        s2 = s1;
-        s1 = s0;
-      }
-    }
-    return Math.abs(s1 * s1 + s2 * s2 - c * s1 * s2);
-  }
-  const lows = [1, 1, 1, 0, 0, 0, 0, 0, 0, 0];
-  const highs = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1];
-  assert.ok(energy(lows, 120) > energy(highs, 120) * 8, "low bands should keep the low tone");
-  assert.ok(energy(highs, 2000) > energy(lows, 2000) * 8, "high bands should keep the high tone");
 });
 
 test("reverb tank rings, stays finite, and shimmer is a different tail", () => {

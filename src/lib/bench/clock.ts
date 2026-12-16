@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { VOICE_IDS, type ModuleId, type VoiceId } from "@/lib/bench/modules";
+import { VOICE_IDS, type ModuleId, type VoiceId, isVoice as voiceModule } from "@/lib/bench/modules";
 
 const KEY = "bench-clock-v2";
 
@@ -12,7 +12,7 @@ function freshArmed(on: boolean): Armed {
     latch: false,
     tread: false,
     maze: false,
-    prism: false,
+    loom: false,
   };
 }
 
@@ -43,9 +43,12 @@ export const useClock = create<ClockState>((set) => ({
       try {
         const raw = localStorage.getItem(KEY);
         if (!raw) return { ready: true, armed: freshArmed(false) };
-        const saved = JSON.parse(raw) as { bpm?: number; armed?: Partial<Armed> };
+        const saved = JSON.parse(raw) as { bpm?: number; armed?: Partial<Armed> & { prism?: boolean } };
         const armed = freshArmed(false);
-        for (const id of VOICE_IDS) armed[id] = !!saved.armed?.[id];
+        for (const id of VOICE_IDS) {
+          if (saved.armed && id in saved.armed) armed[id] = !!saved.armed[id];
+          else if (id === "loom") armed.loom = !!saved.armed?.prism;
+        }
         const bpm = typeof saved.bpm === "number" ? saved.bpm : s.bpm;
         return { bpm: Math.round(Math.min(240, Math.max(40, bpm))), armed, playing: false, ready: true };
       } catch {
@@ -63,5 +66,5 @@ export function persistClock() {
 }
 
 export function isVoice(id: ModuleId): id is VoiceId {
-  return id !== "desk";
+  return voiceModule(id);
 }

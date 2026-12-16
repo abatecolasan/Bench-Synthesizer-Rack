@@ -19,8 +19,9 @@ export const useBench = create<BenchState>((set) => ({
   },
   hydrate: () => {
     if (useBench.getState().booted || typeof window === "undefined") return;
-    const saved = localStorage.getItem(KEY);
-    const machine = saved && (MODULE_IDS as readonly string[]).includes(saved) ? (saved as ModuleId) : useBench.getState().machine;
+    const raw = localStorage.getItem(KEY);
+    const named = raw === "prism" ? "loom" : raw;
+    const machine = named && (MODULE_IDS as readonly string[]).includes(named) ? (named as ModuleId) : useBench.getState().machine;
     set({ machine, booted: true });
   },
 }));

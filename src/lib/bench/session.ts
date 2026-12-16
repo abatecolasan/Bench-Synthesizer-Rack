@@ -3,24 +3,24 @@ import { MODULE_IDS, VOICE_IDS, type Cable, type ModuleId, type VoiceId } from "
 import { persistClock, useClock } from "@/lib/bench/clock";
 import { persistDesk, useDesk, VERB_MACHINES, type Strip, type VerbMachine } from "@/lib/bench/desk";
 import { useBench } from "@/lib/bench/store";
-import { cleanRoutes, useRoutes } from "@/lib/bench/routes";
+import { cleanClocks, cleanRoutes, defaultClocks, useRoutes } from "@/lib/bench/routes";
 import {
   latchBass,
+  loomDrift,
   mazeDrift,
   persistVoice,
-  prismVowel,
   treadKit,
   useLatch,
+  useLoom,
   useMaze,
-  usePrism,
   useTread,
   LATCH_PRESETS,
+  LOOM_PRESETS,
   MAZE_PRESETS,
-  PRISM_PRESETS,
   TREAD_PRESETS,
   type LatchPatch,
+  type LoomPatch,
   type MazePatch,
-  type PrismPatch,
   type TreadPatch,
 } from "@/lib/modules/voices";
 import { KITS, sanitizeKit } from "@/lib/rivet/model";
@@ -38,6 +38,7 @@ const LEGACY = [
   "latch-patch-v1",
   "tread-patch-v1",
   "maze-patch-v1",
+  "loom-patch-v1",
   "prism-patch-v1",
   "bench-desk-v1",
   "bench-clock-v2",
@@ -63,12 +64,14 @@ type Snap = {
     verbMachine?: VerbMachine;
   };
   routes?: Cable[];
+  clocks?: Cable[];
   undertone: { patch: unknown; presetName: string; dirty: boolean };
   rivet: { kit: unknown; presetName: string; dirty: boolean; selected: number; writeMode: "step" | "accent" };
   latch: { patch: unknown; presetName: string; dirty: boolean };
   tread: { patch: unknown; presetName: string; dirty: boolean };
   maze: { patch: unknown; presetName: string; dirty: boolean };
-  prism: { patch: unknown; presetName: string; dirty: boolean };
+  loom?: { patch: unknown; presetName: string; dirty: boolean };
+  prism?: { patch: unknown; presetName: string; dirty: boolean };
 };
 
 export const useSession = create(() => ({
@@ -210,28 +213,39 @@ function mazePatch(saved: unknown): MazePatch {
   return patch;
 }
 
-function prismPatch(saved: unknown): PrismPatch {
-  const base = prismVowel();
+function loomPatch(saved: unknown): LoomPatch {
+  const base = loomDrift();
   const patch = merge(base, saved);
   patch.volume = num(patch.volume, 0, 1, base.volume);
-  patch.tune = num(patch.tune, 36, 84, base.tune);
+  patch.root = Math.round(num(patch.root, 36, 84, base.root));
+  patch.spread = num(patch.spread, 0, 1, base.spread);
+  patch.pw = num(patch.pw, 0.08, 0.92, base.pw);
+  patch.cutoff = num(patch.cutoff, 0, 1, base.cutoff);
   patch.res = num(patch.res, 0, 1, base.res);
-  patch.shift = Math.round(num(patch.shift, 0, 9, base.shift));
-  patch.carrier = patch.carrier === "noise" ? "noise" : "saw";
-  patch.mode = patch.mode === "vocoder" ? "vocoder" : "program";
-  patch.levels = numList(patch.levels, 10, base.levels, 0, 1);
+  patch.egAmt = num(patch.egAmt, 0, 1, base.egAmt);
+  patch.attack = num(patch.attack, 0.001, 2, base.attack);
+  patch.decay = num(patch.decay, 0.02, 2, base.decay);
+  patch.sustain = num(patch.sustain, 0, 1, base.sustain);
+  patch.release = num(patch.release, 0.02, 4, base.release);
+  patch.wave = patch.wave === "pulse" ? "pulse" : "saw";
+  patch.intervals = numList(patch.intervals, 3, base.intervals, 0, 24);
+  patch.steps = numList(patch.steps, 32, base.steps, 0, 36);
+  patch.gates = boolList(patch.gates, 32, base.gates);
   return patch;
 }
 
 function blankArmed(): Record<VoiceId, boolean> {
-  return { undertone: false, rivet: false, latch: false, tread: false, maze: false, prism: false };
+  return { undertone: false, rivet: false, latch: false, tread: false, maze: false, loom: false };
 }
 
 function armedFrom(saved: unknown) {
   const armed = blankArmed();
   if (!saved || typeof saved !== "object") return armed;
-  const row = saved as Partial<Record<VoiceId, boolean>>;
-  for (const id of VOICE_IDS) armed[id] = !!row[id];
+  const row = saved as Record<string, boolean>;
+  for (const id of VOICE_IDS) {
+    if (id in row) armed[id] = !!row[id];
+    else if (id === "loom") armed.loom = !!row.prism;
+  }
   return armed;
 }
 
@@ -245,7 +259,7 @@ function seal() {
   if (!useLatch.getState().ready) useLatch.setState({ ready: true });
   if (!useTread.getState().ready) useTread.setState({ ready: true });
   if (!useMaze.getState().ready) useMaze.setState({ ready: true });
-  if (!usePrism.getState().ready) usePrism.setState({ ready: true });
+  if (!useLoom.getState().ready) useLoom.setState({ ready: true });
   if (!useClock.getState().ready) useClock.setState({ ready: true });
   if (!useDesk.getState().ready) useDesk.setState({ ready: true });
   if (!useBench.getState().booted) useBench.setState({ booted: true });
@@ -254,8 +268,10 @@ function seal() {
 function deskFrom(saved: Snap["desk"] | undefined) {
   const current = useDesk.getState();
   const channels = { ...current.channels };
+  const savedChannels = (saved?.channels ?? {}) as Record<string, Strip | undefined>;
+  if (!savedChannels.loom && savedChannels.prism) savedChannels.loom = savedChannels.prism;
   for (const id of VOICE_IDS) {
-    const row = saved?.channels?.[id];
+    const row = savedChannels[id];
     if (!row) continue;
     channels[id] = {
       level: num(row.level, 0, 1, channels[id].level),
@@ -283,7 +299,8 @@ function deskFrom(saved: Snap["desk"] | undefined) {
 }
 
 function apply(snap: Snap) {
-  const machine = isModule(snap.machine) ? snap.machine : useBench.getState().machine;
+  const requested = (snap.machine as string) === "prism" ? "loom" : snap.machine;
+  const machine = isModule(requested) ? requested : useBench.getState().machine;
   useBench.setState({ machine, booted: true });
   useClock.setState({
     bpm: Math.round(num(snap.clock?.bpm, 40, 240, useClock.getState().bpm)),
@@ -325,13 +342,14 @@ function apply(snap: Snap) {
     dirty: !!snap.maze?.dirty,
     ready: true,
   });
-  usePrism.setState({
-    patch: prismPatch(snap.prism?.patch),
-    presetName: named(PRISM_PRESETS, snap.prism?.presetName, usePrism.getState().presetName),
-    dirty: !!snap.prism?.dirty,
+  useLoom.setState({
+    patch: loomPatch(snap.loom?.patch),
+    presetName: named(LOOM_PRESETS, snap.loom?.presetName, useLoom.getState().presetName),
+    dirty: !!snap.loom?.dirty,
     ready: true,
   });
   useRoutes.getState().setCables(cleanRoutes(snap.routes));
+  useRoutes.getState().setClocks(snap.clocks === undefined ? defaultClocks() : cleanClocks(snap.clocks));
 }
 
 function capture(): Snap {
@@ -342,7 +360,7 @@ function capture(): Snap {
   const latch = useLatch.getState();
   const tread = useTread.getState();
   const maze = useMaze.getState();
-  const prism = usePrism.getState();
+  const loom = useLoom.getState();
   return {
     v: 1,
     machine: useBench.getState().machine,
@@ -362,6 +380,7 @@ function capture(): Snap {
       verbMachine: desk.verbMachine,
     },
     routes: useRoutes.getState().cables,
+    clocks: useRoutes.getState().clocks,
     undertone: { patch: { ...synth.patch, playing: false }, presetName: synth.presetName, dirty: synth.dirty },
     rivet: {
       kit: { ...rivet.kit, playing: false },
@@ -373,7 +392,7 @@ function capture(): Snap {
     latch: { patch: latch.patch, presetName: latch.presetName, dirty: latch.dirty },
     tread: { patch: tread.patch, presetName: tread.presetName, dirty: tread.dirty },
     maze: { patch: maze.patch, presetName: maze.presetName, dirty: maze.dirty },
-    prism: { patch: prism.patch, presetName: prism.presetName, dirty: prism.dirty },
+    loom: { patch: loom.patch, presetName: loom.presetName, dirty: loom.dirty },
   };
 }
 
@@ -388,7 +407,7 @@ function write() {
     persistVoice("latch", () => useLatch.getState());
     persistVoice("tread", () => useTread.getState());
     persistVoice("maze", () => useMaze.getState());
-    persistVoice("prism", () => usePrism.getState());
+    persistVoice("loom", () => useLoom.getState());
     localStorage.setItem("bench-machine-v2", useBench.getState().machine);
   } catch {
     /* Private mode or a full disk should not take the bench down. */
@@ -415,7 +434,7 @@ function legacy() {
   useLatch.getState().hydrate();
   useTread.getState().hydrate();
   useMaze.getState().hydrate();
-  usePrism.getState().hydrate();
+  useLoom.getState().hydrate();
   useClock.getState().hydrate();
   useDesk.getState().hydrate();
   useBench.getState().hydrate();
@@ -551,7 +570,7 @@ export function bindSession() {
   useLatch.subscribe(schedule);
   useTread.subscribe(schedule);
   useMaze.subscribe(schedule);
-  usePrism.subscribe(schedule);
+  useLoom.subscribe(schedule);
   useClock.subscribe(schedule);
   useDesk.subscribe(schedule);
   useRoutes.subscribe(schedule);

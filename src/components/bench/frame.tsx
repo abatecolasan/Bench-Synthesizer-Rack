@@ -6,7 +6,6 @@ import { bindSession, useSession } from "@/lib/bench/session";
 import { moduleMeta, MODULES, type ModuleId } from "@/lib/bench/modules";
 import { useBench } from "@/lib/bench/store";
 import { Experiments } from "@/components/bench/experiments";
-import { Knob } from "@/components/synth/knob";
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -15,7 +14,6 @@ function cn(...parts: Array<string | false | null | undefined>) {
 export function Frame({ module, children }: { module: ModuleId; children: ReactNode }) {
   const meta = moduleMeta(module);
   const playing = useClock((s) => s.playing);
-  const bpm = useClock((s) => s.bpm);
   const armed = useClock((s) => s.armed);
   const restored = useSession((s) => s.restored);
   const kept = useSession((s) => s.kept);
@@ -77,7 +75,7 @@ export function Frame({ module, children }: { module: ModuleId; children: ReactN
       <div className="faceplate faceplate-wide mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 py-4 xl:px-5 xl:py-4">
         <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Modules">
           {MODULES.map((item) => {
-            const on = item.id === "desk" ? true : armed[item.id];
+            const on = item.id === "desk" || item.id === "ratchet" ? true : armed[item.id];
             const selected = module === item.id;
             return (
               <button
@@ -121,17 +119,6 @@ export function Frame({ module, children }: { module: ModuleId; children: ReactN
             {busy ? "Powering" : playing ? "Stop" : "Play"}
           </button>
           <div className="mt-4 flex flex-wrap items-end gap-4">
-            <Knob
-              label="Tempo"
-              size="lg"
-              min={40}
-              max={240}
-              step={1}
-              value={bpm}
-              readout={String(bpm)}
-              caption="Master BPM"
-              onChange={(next) => useClock.getState().setBpm(next)}
-            />
             {isVoice(module) ? (
               <button
                 type="button"
@@ -147,8 +134,9 @@ export function Frame({ module, children }: { module: ModuleId; children: ReactN
             ) : null}
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            Tempo is the master clock. Turning a module off silences only that one. Switching panels does not stop the
-            others. {restored ? "Picked up where you left off. " : ""}
+            Play runs the transport. Tempo and the clocks that step each module are on Ratchet. Turning a module off
+            stops only that sequencer. Latch and Loom keyboards still play. Mute on Desk silences a channel. Switching
+            panels does not stop the others. {restored ? "Picked up where you left off. " : ""}
             Knobs, cables, and patterns stay on this device{kept ? " — kept." : "."}
           </p>
           {error ? <p className="mt-2 text-sm text-spice">{error}</p> : null}

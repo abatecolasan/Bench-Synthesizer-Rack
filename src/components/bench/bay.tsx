@@ -8,7 +8,7 @@ function cn(...parts: Array<string | false | null | undefined>) {
 
 export type Jack = { id: string; label: string; hint: string };
 
-function JackPlate({
+export function JackPlate({
   title,
   mark,
   sources,
@@ -16,6 +16,7 @@ function JackPlate({
   cables,
   onChange,
   hintStart,
+  replaceDest = false,
 }: {
   title: string;
   mark: string;
@@ -24,18 +25,23 @@ function JackPlate({
   cables: Cable[];
   onChange: (cables: Cable[]) => void;
   hintStart: string;
+  replaceDest?: boolean;
 }) {
   const [armed, setArmed] = useState<string | null>(null);
   const [hint, setHint] = useState(hintStart);
   const armedLabel = sources.find((item) => item.id === armed)?.label;
-  const inputs = dests.filter((jack) => !(armed === "prism" && jack.id === "prism"));
+  const inputs = dests;
 
   function connect(to: string) {
     if (!armed) return;
-    if (armed === "prism" && to === "prism") return;
     const id = cableId(armed, to);
     const existing = cables.find((cable) => cable.id === id);
-    onChange(existing ? cables.filter((cable) => cable.id !== id) : [...cables, { id, from: armed, to, amount: 0.65 }]);
+    if (replaceDest) {
+      const rest = cables.filter((cable) => cable.to !== to);
+      onChange(existing ? rest : [...rest, { id, from: armed, to, amount: 1 }]);
+    } else {
+      onChange(existing ? cables.filter((cable) => cable.id !== id) : [...cables, { id, from: armed, to, amount: 0.65 }]);
+    }
     setArmed(null);
   }
 
@@ -69,7 +75,9 @@ function JackPlate({
       </p>
       <div className="flex flex-wrap gap-1">
         {inputs.map((jack) => {
-          const used = cables.some((cable) => cable.to === jack.id && (!armed || cable.from === armed));
+          const cable = cables.find((item) => item.to === jack.id);
+          const used = replaceDest ? !!cable : cables.some((item) => item.to === jack.id && (!armed || item.from === armed));
+          const label = replaceDest && cable ? `${jack.label} · ${sources.find((item) => item.id === cable.from)?.label ?? cable.from}` : jack.label;
           return (
             <button
               key={jack.id}
@@ -84,7 +92,7 @@ function JackPlate({
               onPointerEnter={() => setHint(jack.hint)}
               onFocus={() => setHint(jack.hint)}
             >
-              {jack.label}
+              {label}
             </button>
           );
         })}
@@ -108,7 +116,7 @@ export function AudioBay() {
     <JackPlate
       title="Audio"
       mark="Between modules"
-      hintStart="Arm an output, then tap Prism filter or Desk verb. A cable into Prism filter removes that module’s dry channel so you hear it through the bands."
+      hintStart="Arm an output, then tap Desk verb. The dry channel stays up. Mute it on Desk if you want only the wash."
       sources={AUDIO_FROMS.map((jack) => ({ id: jack.id, label: jack.label, hint: jack.hint }))}
       dests={AUDIO_TOS.map((jack) => ({ id: jack.id, label: jack.label, hint: jack.hint }))}
       cables={cables}
