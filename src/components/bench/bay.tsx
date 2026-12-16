@@ -108,7 +108,7 @@ export function AudioBay() {
     <JackPlate
       title="Audio"
       mark="Between modules"
-      hintStart="Arm an output, then tap Prism filter or Desk verb. Dry sound stays on its channel until you mute it."
+      hintStart="Arm an output, then tap Prism filter or Desk verb. A cable into Prism filter removes that module’s dry channel so you hear it through the bands."
       sources={AUDIO_FROMS.map((jack) => ({ id: jack.id, label: jack.label, hint: jack.hint }))}
       dests={AUDIO_TOS.map((jack) => ({ id: jack.id, label: jack.label, hint: jack.hint }))}
       cables={cables}

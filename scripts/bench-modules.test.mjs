@@ -222,6 +222,45 @@ test("prism filter passes external audio while its own clock is stopped", () => 
   assert.ok(rms(L) > 0.01, `rms ${rms(L)}`);
 });
 
+test("prism bands select low and high frequencies on an external input", () => {
+  const sr = 48000;
+  function energy(levels, freq) {
+    const state = prism.createState(sr);
+    const n = sr;
+    const L = new Float32Array(n);
+    const patch = {
+      playing: true,
+      ext: true,
+      volume: 0.8,
+      tune: 57,
+      carrier: "saw",
+      mode: "program",
+      res: 0.7,
+      shift: 0,
+      levels,
+    };
+    const w = (2 * Math.PI * freq) / sr;
+    const c = 2 * Math.cos(w);
+    let s0 = 0;
+    let s1 = 0;
+    let s2 = 0;
+    for (let i = 0; i < n; i++) {
+      const x = Math.sin((2 * Math.PI * 120 * i) / sr) * 0.35 + Math.sin((2 * Math.PI * 2000 * i) / sr) * 0.35;
+      prism.renderInto(state, patch, L, L, i, x);
+      if (i > sr * 0.25) {
+        s0 = L[i] + c * s1 - s2;
+        s2 = s1;
+        s1 = s0;
+      }
+    }
+    return Math.abs(s1 * s1 + s2 * s2 - c * s1 * s2);
+  }
+  const lows = [1, 1, 1, 0, 0, 0, 0, 0, 0, 0];
+  const highs = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1];
+  assert.ok(energy(lows, 120) > energy(highs, 120) * 8, "low bands should keep the low tone");
+  assert.ok(energy(highs, 2000) > energy(lows, 2000) * 8, "high bands should keep the high tone");
+});
+
 test("reverb tank rings, stays finite, and shimmer is a different tail", () => {
   const reverb = load("reverb");
   function burst(machine) {

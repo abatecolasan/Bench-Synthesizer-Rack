@@ -638,7 +638,7 @@ export function Prism() {
         <PathBay
           title="Patchbay"
           paths={[
-            { id: "car", label: "Carrier → Bands", hint: "The saw or noise is split across ten bandpass filters. A cable into Prism filter replaces that carrier with the other module." },
+            { id: "car", label: "Carrier → Bands", hint: "The saw or noise is split across ten bandpass filters. A cable into Prism takes that module off its dry channel and through these bands." },
             { id: "mod", label: "Mod → Followers", hint: mic ? "The microphone is the modulator." : "Noise is the modulator until you turn the mic on. Vocoder mode uses it. Program mode ignores it." },
             { id: "shift", label: "Shift", hint: "Shift rotates which modulator band opens which carrier band." },
             { id: "vca", label: "Sliders → VCAs", hint: "Each slider is that band’s level. In vocoder mode the slider scales the follower." },

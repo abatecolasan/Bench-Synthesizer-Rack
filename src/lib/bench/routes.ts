@@ -3,7 +3,7 @@ import { cableId, type Cable } from "@/lib/bench/modules";
 
 /** Module outputs you can patch. Prism does not loop back into its own filter. */
 export const AUDIO_FROMS = [
-  { id: "undertone", label: "Undertone", hint: "Undertone’s VCA. The dry channel on Desk stays until you mute it." },
+  { id: "undertone", label: "Undertone", hint: "Undertone’s VCA. Patching it to Prism filter takes the dry channel through the bands." },
   { id: "latch", label: "Latch", hint: "Latch’s VCA, after its filter and envelope." },
   { id: "rivet", label: "Rivet", hint: "Rivet’s drum mix." },
   { id: "tread", label: "Tread", hint: "Tread’s dual drum voice." },
@@ -15,7 +15,7 @@ export const AUDIO_TOS = [
   {
     id: "prism",
     label: "Prism filter",
-    hint: "Into Prism’s filter bank. The incoming sound replaces the internal carrier. Program mode shapes it with the ten sliders.",
+    hint: "Into Prism’s filter bank. That module leaves its dry channel and comes out of Prism, shaped by the ten bands.",
   },
   {
     id: "desk",

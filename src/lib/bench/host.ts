@@ -43,6 +43,7 @@ class BenchHost {
   private sends = new Map<VoiceId, GainNode>();
   private verbs = new Map<VoiceId, GainNode>();
   private routeGains = new Map<string, GainNode>();
+  private dry = new Map<VoiceId, GainNode>();
   private prismBus: GainNode | null = null;
   private verbNode: AudioWorkletNode | null = null;
   private verbReturn: GainNode | null = null;
@@ -146,8 +147,15 @@ class BenchHost {
     const now = this.ctx.currentTime;
     for (const [key, gain] of this.routeGains) {
       const hit = cables.find((cable) => `${cable.from}>${cable.to}` === key);
-      const level = hit ? Math.min(1, Math.max(0, hit.amount)) * 0.85 : 0;
+      const intoFilter = key.endsWith(">prism");
+      const level = hit ? Math.min(1, Math.max(0, hit.amount)) * (intoFilter ? 1 : 0.85) : 0;
       gain.gain.setTargetAtTime(level, now, 0.02);
+    }
+    for (const id of VOICE_IDS) {
+      const thru = this.dry.get(id);
+      if (!thru) continue;
+      const taken = id !== "prism" && cables.some((cable) => cable.from === id && cable.to === "prism");
+      thru.gain.setTargetAtTime(taken ? 0 : 1, now, 0.03);
     }
     this.flush("prism");
   }
@@ -205,6 +213,9 @@ class BenchHost {
     const delayMix = ctx.createGain();
     const feedback = ctx.createGain();
     const prismBus = ctx.createGain();
+    prismBus.channelCount = 2;
+    prismBus.channelCountMode = "explicit";
+    prismBus.channelInterpretation = "speakers";
     const verbBus = ctx.createGain();
     const verb = new AudioWorkletNode(ctx, "reverb", {
       numberOfInputs: 1,
@@ -228,6 +239,9 @@ class BenchHost {
         numberOfInputs: id === "prism" ? 1 : 0,
         numberOfOutputs: 1,
         outputChannelCount: [2],
+        ...(id === "prism"
+          ? { channelCount: 2, channelCountMode: "explicit" as const, channelInterpretation: "speakers" as const }
+          : {}),
       });
       node.port.onmessage = (event: MessageEvent<{ type?: string; meter?: never; voice?: number; step?: number; accent?: boolean }>) => {
         const data = event.data;
@@ -240,11 +254,13 @@ class BenchHost {
       };
       const gain = ctx.createGain();
       const pan = ctx.createStereoPanner();
+      const thru = ctx.createGain();
       const send = ctx.createGain();
       const verbSend = ctx.createGain();
       node.connect(gain);
       gain.connect(pan);
-      pan.connect(sum);
+      pan.connect(thru);
+      thru.connect(sum);
       gain.connect(send);
       send.connect(delay);
       gain.connect(verbSend);
@@ -253,6 +269,7 @@ class BenchHost {
       this.nodes.set(id, node);
       this.gains.set(id, gain);
       this.pans.set(id, pan);
+      this.dry.set(id, thru);
       this.sends.set(id, send);
       this.verbs.set(id, verbSend);
       if (id !== "prism") {
