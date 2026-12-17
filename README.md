@@ -46,7 +46,7 @@ Presets: Three Against Four, Sevenfold, Pluck Lattice, Just Octaves, Slow Drones
 
 Ten synthesized drums on one clock. Each voice has its own 16 steps, and Length can be shorter, so the parts fall out of phase. Three Over Four is the kit that shows this: kick in 16, snare in 12, hat in 10, clave in 7.
 
-Kits sit at the top: Floor, Offbeat, Three Over Four, Shop. Loading one replaces the steps and the voice settings. Swing delays the off-sixteenths. Stutter repeats a hit inside its step. Repeat sets how fast those repeats are. Level is the whole kit.
+Kits sit at the top: Floor, Offbeat, Three Over Four, Shop. Loading one replaces the steps and the voice settings. Swing delays the off-sixteenths. Stutter repeats a hit inside its step, on every drum. Repeat sets how fast those repeats are. Level is the whole kit.
 
 Play it from the number row, the number pad, or the pads on screen.
 
@@ -63,9 +63,9 @@ Play it from the number row, the number pad, or the pads on screen.
 | 8 | Agogo | Pitch, Interval, Decay, Bright |
 | 9 | Crash | Pitch, Decay, Metal, Color |
 
-While the clock is running, a tap prints onto that drum’s step. The pad lights, and the playhead outlines the step. Steps writes a normal hit. Accent writes a harder one. On the agogo, accent is the higher bell. A closed hat cuts the open hat, and the open hat cuts the closed hat. While the clock is stopped you still hear the drum and the sequencer follows that voice, but the pattern is left alone. If the clock is already running and Rivet was off, the first tap turns Rivet on, so the kit joins the song.
+While the clock is running, a tap prints onto that drum’s step. The pad lights, and the playhead outlines the step. Steps writes a normal hit. Accent writes a harder one. Double writes a diddle: the step strikes, then strikes again halfway through, and both notes take the accent if the step has one. A step marked with a small 2 is a double. On the agogo, accent is the higher bell. A closed hat cuts the open hat, and the open hat cuts the closed hat. While the clock is stopped you still hear the drum, and Double still plays both notes, but the pattern is left alone. If the clock is already running and Rivet was off, the first tap turns Rivet on, so the kit joins the song.
 
-Tap a step to toggle it. Steps past Length are dim. Mute silences one voice. The Steps button next to Mute scrambles that voice’s pattern. Each voice also has Level and Pan before the mix leaves on the brass cable into the Desk.
+Tap a step to toggle it. In Double, the tap turns the diddle on or off and leaves a single hit in place. Steps past Length are dim. Mute silences one voice. The Steps button next to Mute scrambles that voice’s pattern. Each voice also has Level and Pan before the mix leaves on the brass cable into the Desk.
 
 The bay on the right is normalled, not a place you run new cables. It reads Clock to Steps, Hat choke, Accent to Level, and Voices to Desk.
 

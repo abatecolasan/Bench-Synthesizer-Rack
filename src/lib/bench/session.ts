@@ -66,7 +66,7 @@ type Snap = {
   routes?: Cable[];
   clocks?: Cable[];
   undertone: { patch: unknown; presetName: string; dirty: boolean };
-  rivet: { kit: unknown; presetName: string; dirty: boolean; selected: number; writeMode: "step" | "accent" };
+  rivet: { kit: unknown; presetName: string; dirty: boolean; selected: number; writeMode: "step" | "accent" | "double" };
   latch: { patch: unknown; presetName: string; dirty: boolean };
   tread: { patch: unknown; presetName: string; dirty: boolean };
   maze: { patch: unknown; presetName: string; dirty: boolean };
@@ -321,7 +321,7 @@ function apply(snap: Snap) {
     presetName: named(KITS, snap.rivet?.presetName, rivet.presetName),
     dirty: !!snap.rivet?.dirty,
     selected: Math.round(num(snap.rivet?.selected, 0, 9, rivet.selected)),
-    writeMode: snap.rivet?.writeMode === "accent" ? "accent" : "step",
+    writeMode: snap.rivet?.writeMode === "accent" ? "accent" : snap.rivet?.writeMode === "double" ? "double" : "step",
     ready: true,
   });
   useLatch.setState({

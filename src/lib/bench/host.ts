@@ -54,22 +54,22 @@ class BenchHost {
   private feedback: GainNode | null = null;
   private bound = false;
   private booting: Promise<void> | null = null;
-  private strikes = new Set<(voice: number, step: number, accent: boolean) => void>();
+  private strikes = new Set<(voice: number, step: number, accent: boolean, doubled: boolean) => void>();
 
   frameNow() {
     if (!this.ctx) return 0;
     return Math.max(0, Math.round(this.ctx.currentTime * this.ctx.sampleRate));
   }
 
-  hit(voice: number, accent = false) {
+  hit(voice: number, accent = false, doubled = false) {
     const node = this.nodes.get("rivet");
     if (!node) return;
     const v = voice | 0;
     if (v < 0 || v > 9) return;
-    node.port.postMessage({ type: "hit", voice: v, accent: !!accent });
+    node.port.postMessage({ type: "hit", voice: v, accent: !!accent, double: !!doubled });
   }
 
-  onStrike(fn: (voice: number, step: number, accent: boolean) => void) {
+  onStrike(fn: (voice: number, step: number, accent: boolean, doubled: boolean) => void) {
     this.strikes.add(fn);
     return () => {
       this.strikes.delete(fn);
@@ -237,13 +237,13 @@ class BenchHost {
         numberOfOutputs: 1,
         outputChannelCount: [2],
       });
-      node.port.onmessage = (event: MessageEvent<{ type?: string; meter?: never; voice?: number; step?: number; accent?: boolean }>) => {
+      node.port.onmessage = (event: MessageEvent<{ type?: string; meter?: never; voice?: number; step?: number; accent?: boolean; double?: boolean }>) => {
         const data = event.data;
         if (!data) return;
         if (data.type === "meter") this.onMeter(id, data);
         else if (id === "rivet" && data.type === "struck" && typeof data.voice === "number") {
           const step = typeof data.step === "number" ? data.step : -1;
-          for (const fn of this.strikes) fn(data.voice, step, !!data.accent);
+          for (const fn of this.strikes) fn(data.voice, step, !!data.accent, !!data.double);
         }
       };
       const gain = ctx.createGain();

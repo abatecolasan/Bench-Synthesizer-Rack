@@ -16,7 +16,8 @@ function scramble(index: number) {
   useRivet.getState().setPart(index, (part) => {
     const on = part.on.map(() => Math.random() < 0.32);
     const accent = on.map((hit) => hit && Math.random() < 0.3);
-    return { ...part, on, accent };
+    const double = on.map((hit) => hit && Math.random() < 0.22);
+    return { ...part, on, accent, double };
   });
 }
 
@@ -29,11 +30,11 @@ function voiceOf(code: string) {
 }
 
 function playVoice(voice: number) {
-  const accent = useRivet.getState().writeMode === "accent";
+  const mode = useRivet.getState().writeMode;
   useRivet.getState().select(voice);
   const go = () => {
     if (!useClock.getState().armed.rivet) useClock.getState().arm("rivet", true);
-    host.hit(voice, accent);
+    host.hit(voice, mode === "accent", mode === "double");
   };
   if (host.ctx?.state === "running") {
     go();
@@ -98,8 +99,8 @@ export function Rivet() {
       playRef.current(voice);
     };
     window.addEventListener("keydown", onKey);
-    const off = host.onStrike((voice, step, accent) => {
-      if (step >= 0) useRivet.getState().printStep(voice, step, accent);
+    const off = host.onStrike((voice, step, accent, doubled) => {
+      if (step >= 0) useRivet.getState().printStep(voice, step, accent, doubled);
     });
     return () => {
       window.removeEventListener("keydown", onKey);
@@ -202,8 +203,7 @@ export function Rivet() {
           />
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Ten synthesized drums. Each voice can loop a different number of steps. Stutter repeats a hit inside the
-          step. Accent marks hit harder, and an accented agogo plays the higher bell.
+          Ten synthesized drums. Each voice can loop a different number of steps. Stutter repeats every hit. A double is two full hits in one step. Accent hits harder, and an accented agogo plays the higher bell.
         </p>
       </section>
 
@@ -236,7 +236,7 @@ export function Rivet() {
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted">
             Keys 0–9 play the ten drums. Space is kick, same as 0. While the clock is running, a tap prints onto that
-            voice’s steps.
+            voice’s steps. Double plays the diddle you are writing.
           </p>
           {playError ? <p className="mt-2 text-sm text-spice">{playError}</p> : null}
 
@@ -272,6 +272,7 @@ export function Rivet() {
           <div className="mt-3 grid grid-cols-4 gap-1 sm:grid-cols-8" aria-label={`${spec.label} steps`}>
             {part.on.map((on, step) => {
               const accent = part.accent[step];
+              const doubled = !!part.double?.[step];
               const inLoop = step < part.length;
               const here = playhead === step;
               return (
@@ -279,7 +280,7 @@ export function Rivet() {
                   key={step}
                   type="button"
                   aria-pressed={on}
-                  aria-label={`Step ${step + 1}${accent ? ", accent" : ""}`}
+                  aria-label={`Step ${step + 1}${accent ? ", accent" : ""}${doubled ? ", double" : ""}`}
                   disabled={!inLoop}
                   className={cn(
                     "flex h-11 items-center justify-center rounded-sm border font-display text-sm tabular-nums",
@@ -291,13 +292,13 @@ export function Rivet() {
                   )}
                   onClick={() => useRivet.getState().toggleCell(step)}
                 >
-                  {step + 1}
+                  {doubled ? `${step + 1}²` : step + 1}
                 </button>
               );
             })}
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-1">
+          <div className="mt-3 grid grid-cols-3 gap-1">
             <button
               type="button"
               aria-pressed={writeMode === "step"}
@@ -319,6 +320,17 @@ export function Rivet() {
               onClick={() => useRivet.getState().setWriteMode("accent")}
             >
               Accent
+            </button>
+            <button
+              type="button"
+              aria-pressed={writeMode === "double"}
+              className={cn(
+                "h-11 rounded-sm border font-display text-sm tracking-widest uppercase",
+                writeMode === "double" ? "btn-on" : "border-line bg-inset text-fg",
+              )}
+              onClick={() => useRivet.getState().setWriteMode("double")}
+            >
+              Double
             </button>
           </div>
         </section>
@@ -401,7 +413,8 @@ export function Rivet() {
           paths={[
             { id: "seq", label: "Clock → Steps", hint: "Ratchet steps every voice when a clock is patched here. Length makes that voice loop early, so the parts can disagree." },
             { id: "choke", label: "Hat choke", hint: "A closed hat cuts the open hat. An open hat cuts the closed hat." },
-            { id: "acc", label: "Accent → Level", hint: "Accent hits harder. On the agogo, accent plays the higher bell." },
+            { id: "acc", label: "Accent → Level", hint: "Accent hits harder. On the agogo, accent plays the higher bell. A double takes the accent on both notes." },
+            { id: "dbl", label: "Double → 32nd", hint: "A doubled step strikes on the beat and again halfway through it. Stutter stays off that step, so you hear two notes, not a buzz." },
             { id: "mix", label: "Voices → Desk", hint: "Each voice has level and pan, then the mix leaves on the brass cable into Rivet’s Desk channel." },
           ]}
         />

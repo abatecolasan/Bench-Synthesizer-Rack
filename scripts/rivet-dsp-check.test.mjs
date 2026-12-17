@@ -77,6 +77,36 @@ test("a 3-step voice fires three times across eight sixteenths", () => {
   assert.equal(state.sixteenth, 8);
 });
 
+test("a doubled step hits twice at halfway and ignores stutter", () => {
+  const parts = silentParts();
+  parts[0].on[0] = true;
+  parts[0].accent[0] = true;
+  parts[0].double = Array.from({ length: 16 }, () => false);
+  parts[0].double[0] = true;
+  const state = dsp.createState(48000);
+  const patch = kit(parts, { stutter: 1, stutterTime: 0.2 });
+  render(state, patch, 2990);
+  assert.equal(state.triggers[0], 1);
+  render(state, patch, 20);
+  assert.equal(state.triggers[0], 2);
+  assert.equal(state.vel[0], 1);
+  render(state, patch, 2900);
+  assert.equal(state.triggers[0], 2);
+});
+
+test("a manual double sounds twice while the clock is stopped", () => {
+  const parts = silentParts();
+  const state = dsp.createState(48000);
+  state.pending = [{ voice: 0, accent: false, double: true }];
+  const patch = kit(parts, { playing: false, bpm: 120 });
+  render(state, patch, 2900);
+  assert.equal(state.triggers[0], 1);
+  render(state, patch, 200);
+  assert.equal(state.triggers[0], 2);
+  assert.ok(state.vel[0] > 0.7);
+  assert.equal(state.sixteenth, 0);
+});
+
 test("stutter retriggers inside the step", () => {
   const parts = silentParts();
   parts[2].on[0] = true;

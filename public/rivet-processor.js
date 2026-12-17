@@ -52,6 +52,8 @@ function createState(sampleRate) {
     stutterLeft: new Int16Array(N),
     stutterIn: new Float32Array(N),
     stutterGap: new Float32Array(N),
+    diddleIn: new Float32Array(N),
+    diddleAccent: new Uint8Array(N),
     hatPhase: new Float32Array(6),
     ohPhase: new Float32Array(6),
     crashPhase: new Float32Array(6),
@@ -94,7 +96,7 @@ function lowpass(state, v, x, amount) {
   return state.lp[v];
 }
 
-function trigger(state, patch, v, accent, retrig) {
+function trigger(state, patch, v, accent, retrig, skipStutter) {
   const part = patch.parts[v];
   if (!part || part.mute) return false;
   const p = part.p;
@@ -137,7 +139,7 @@ function trigger(state, patch, v, accent, retrig) {
     armDecay(state, 9, p[1] * 0.35, 2);
     state.env2[9] = vel * 0.65;
   }
-  if (!retrig && patch.playing) {
+  if (!retrig && !skipStutter && patch.playing) {
     const depth = clamp(patch.stutter, 0, 1);
     const extra = depth < 0.08 ? 0 : 1 + Math.floor(depth * 6);
     state.stutterLeft[v] = extra;
@@ -159,10 +161,15 @@ function drainHits(state, patch) {
     const v = hit.voice | 0;
     if (v < 0 || v >= N) continue;
     if (!trigger(state, patch, v, !!hit.accent, false)) continue;
+    if (hit.double) {
+      const dur = patch.playing && state.lastDur > 1 ? state.lastDur : stepSamples(state.sr, patch.bpm || 108, patch.swing || 0, false);
+      state.diddleIn[v] = Math.max(1, dur * 0.5);
+      state.diddleAccent[v] = hit.accent ? 1 : 0;
+    }
     const part = patch.parts[v];
     const len = part ? clamp(part.length | 0, 1, 16) : 16;
     const step = patch.playing ? (state.sounding % len) : -1;
-    state.struck.push({ voice: v, step, accent: !!hit.accent });
+    state.struck.push({ voice: v, step, accent: !!hit.accent, double: !!hit.double });
   }
 }
 
@@ -177,7 +184,14 @@ function fireStep(state, patch) {
     const on = part.on && part.on[idx];
     if (!on) continue;
     const accent = !!(part.accent && part.accent[idx]);
-    trigger(state, patch, v, accent, false);
+    const doubled = !!(part.double && part.double[idx]);
+    trigger(state, patch, v, accent, false, doubled);
+    if (doubled) {
+      state.diddleIn[v] = Math.max(1, state.lastDur * 0.5);
+      state.diddleAccent[v] = accent ? 1 : 0;
+    } else {
+      state.diddleIn[v] = 0;
+    }
   }
 }
 
@@ -273,6 +287,13 @@ function renderInto(state, patch, L, R, i) {
   }
   if (playing) state.nextIn -= 1;
 
+  for (let v = 0; v < N; v++) {
+    if (state.diddleIn[v] <= 0) continue;
+    state.diddleIn[v] -= 1;
+    if (state.diddleIn[v] > 0) continue;
+    trigger(state, patch, v, state.diddleAccent[v] === 1, false, true);
+  }
+
   if (playing) {
     for (let v = 0; v < N; v++) {
       if (state.stutterLeft[v] <= 0) continue;
@@ -364,7 +385,7 @@ if (typeof registerProcessor === "function") {
             const voice = data.voice | 0;
             if (voice < 0 || voice >= N) return;
             if (!this.state.pending) this.state.pending = [];
-            this.state.pending.push({ voice, accent: !!data.accent });
+            this.state.pending.push({ voice, accent: !!data.accent, double: !!data.double });
           }
         };
       }
@@ -400,6 +421,7 @@ if (typeof registerProcessor === "function") {
               voice: batch[h].voice,
               step: batch[h].step,
               accent: batch[h].accent,
+              double: batch[h].double,
             });
           }
         }

@@ -1,6 +1,7 @@
 export type Part = {
   on: boolean[];
   accent: boolean[];
+  double: boolean[];
   length: number;
   level: number;
   pan: number;
@@ -129,7 +130,7 @@ function emptyRow(): boolean[] {
 }
 
 function part(p: [number, number, number, number], level = 0.8, pan = 0): Part {
-  return { on: emptyRow(), accent: emptyRow(), length: 16, level, pan, mute: false, p };
+  return { on: emptyRow(), accent: emptyRow(), double: emptyRow(), length: 16, level, pan, mute: false, p };
 }
 
 export function blankKit(): Kit {
@@ -235,6 +236,7 @@ export function cloneKit(kit: Kit): Kit {
       ...row,
       on: [...row.on],
       accent: [...row.accent],
+      double: [...row.double],
       p: [...row.p] as Part["p"],
     })),
   };
@@ -275,6 +277,7 @@ export function sanitizeKit(input: unknown): Kit {
     return {
       on: bools(row.on, fallback.on),
       accent: bools(row.accent, fallback.accent),
+      double: bools(row.double, fallback.double),
       length: Math.round(num(row.length, fallback.length, 1, 16)),
       level: num(row.level, fallback.level, 0, 1),
       pan: num(row.pan, fallback.pan, -1, 1),
