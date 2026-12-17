@@ -1,0 +1,1 @@
+export{t as boot}from"./routes-C-6aOO6D.js";

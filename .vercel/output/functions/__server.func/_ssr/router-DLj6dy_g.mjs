@@ -2,7 +2,7 @@ import { i as __toESM } from "../_runtime.mjs";
 import { K as require_react, _ as createFileRoute, b as require_jsx_runtime, d as Scripts, f as HeadContent, g as lazyRouteComponent, h as Outlet, m as createRouter, v as createRootRoute, y as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-CAxMMmc-.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-DLj6dy_g.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -340,11 +340,19 @@ function PreviewHostBridge() {
 	}, [router]);
 	return null;
 }
-var styles_default = "/assets/styles-CrKVD_7x.css";
+var styles_default = "/assets/styles-sopITTq1.css";
 var APP_NAME = "Bench";
+function publicShareHost(raw) {
+	const host = String(raw ?? "").split(",")[0].trim().split(":")[0].toLowerCase();
+	if (!host || !/^[a-z0-9.-]+$/.test(host) || !host.includes(".")) return "";
+	if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return "";
+	if (host === "vercel.app" || host.endsWith(".vercel.app") || host === "vercel.com" || host.endsWith(".vercel.com")) return "";
+	return host;
+}
 var Route$1 = createRootRoute({
-	head: () => ({
-		meta: [
+	head: () => {
+		const host = publicShareHost(void 0);
+		const meta = [
 			{ charSet: "utf-8" },
 			{
 				name: "viewport",
@@ -353,33 +361,43 @@ var Route$1 = createRootRoute({
 			{ title: APP_NAME },
 			{
 				name: "description",
-				content: "Seven modules on one clock. Undertone, Rivet, Latch, Tread, Maze, Prism, and a Desk mixer. They keep playing when you switch panels."
+				content: "Undertone, Rivet, Latch, Tread, Maze, and Loom on clocks from Ratchet, mixed on Desk. They keep playing when you switch panels."
 			},
 			{
 				name: "theme-color",
 				content: "#0e0d0c"
 			}
-		],
-		links: [
-			{
-				rel: "icon",
-				type: "image/svg+xml",
-				href: "/favicon.svg"
-			},
-			{
-				rel: "stylesheet",
-				href: styles_default
-			},
-			{
-				rel: "manifest",
-				href: "/__grok/manifest.webmanifest"
-			},
-			{
-				rel: "apple-touch-icon",
-				href: "/__grok/icon-180.png"
-			}
-		]
-	}),
+		];
+		if (host) {
+			const xBanner = `https://${host}/x-banner.jpg`;
+			meta.push({
+				property: "x:game:image",
+				content: xBanner
+			});
+		}
+		return {
+			meta,
+			links: [
+				{
+					rel: "icon",
+					type: "image/svg+xml",
+					href: "/favicon.svg"
+				},
+				{
+					rel: "stylesheet",
+					href: styles_default
+				},
+				{
+					rel: "manifest",
+					href: "/__grok/manifest.webmanifest"
+				},
+				{
+					rel: "apple-touch-icon",
+					href: "/__grok/icon-180.png"
+				}
+			]
+		};
+	},
 	component: () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("html", {
 		lang: "en",
 		suppressHydrationWarning: true,
@@ -390,7 +408,7 @@ var Route$1 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter = () => import("./routes-DmDdm_U3.mjs").then((n) => n.r);
+var $$splitComponentImporter = () => import("./routes-cOaZgpD5.mjs").then((n) => n.r);
 var rootRouteChildren = { IndexRoute: createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter, "component") }).update({
 	id: "/",
 	path: "/",

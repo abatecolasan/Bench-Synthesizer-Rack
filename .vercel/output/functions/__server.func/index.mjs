@@ -13,9 +13,11 @@ var install_page_default = "<!DOCTYPE html>\n<html lang=\"en\" class=\"device-de
 //#region \0virtual:grok-og-identity
 var grokOgIdentity = { "site": {
 	"title": "Bench",
+	"type": "x:game",
 	"card": "custom",
-	"description": "A hardware bench for two instruments — Undertone, a semi-modular synth, and Rivet, a drum synth.",
-	"image": "/og.jpg"
+	"description": "Undertone, Rivet, Latch, Tread, Maze, and Loom, clocked from Ratchet and mixed on Desk.",
+	"image": "/og.jpg",
+	"banner": "/x-banner.jpg"
 } };
 //#endregion
 //#region scripts/grok-pwa-shared.mjs

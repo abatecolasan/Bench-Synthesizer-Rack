@@ -1,10 +1,10 @@
 import { i as __toESM, n as __exportAll } from "../_runtime.mjs";
 import { K as require_react, b as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { a as Play, i as Shuffle, o as Dices, r as Square, t as X } from "../_libs/lucide-react.mjs";
-import { n as previewPathPrefix } from "./router-CAxMMmc-.mjs";
+import { n as previewPathPrefix } from "./router-DLj6dy_g.mjs";
 import { t as create } from "../_libs/zustand.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-DmDdm_U3.js
-var routes_DmDdm_U3_exports = /* @__PURE__ */ __exportAll({
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-cOaZgpD5.js
+var routes_cOaZgpD5_exports = /* @__PURE__ */ __exportAll({
 	component: () => Home,
 	n: () => host,
 	t: () => boot
@@ -1190,11 +1190,11 @@ var UndertoneEngine = class {
 	node = null;
 	unsub = null;
 	async start() {
-		const { boot } = await import("./host-OCdIMT81.mjs");
+		const { boot } = await import("./host-CikhKx00.mjs");
 		await boot();
 	}
 	async resume() {
-		const { boot } = await import("./host-OCdIMT81.mjs");
+		const { boot } = await import("./host-CikhKx00.mjs");
 		await boot();
 	}
 	async suspend() {}
@@ -1349,6 +1349,7 @@ function part(p, level = .8, pan = 0) {
 	return {
 		on: emptyRow(),
 		accent: emptyRow(),
+		double: emptyRow(),
 		length: 16,
 		level,
 		pan,
@@ -1528,6 +1529,7 @@ function cloneKit(kit) {
 			...row,
 			on: [...row.on],
 			accent: [...row.accent],
+			double: [...row.double],
 			p: [...row.p]
 		}))
 	};
@@ -1570,6 +1572,7 @@ function sanitizeKit(input) {
 		return {
 			on: bools(row.on, fallback.on),
 			accent: bools(row.accent, fallback.accent),
+			double: bools(row.double, fallback.double),
 			length: Math.round(num$2(row.length, fallback.length, 1, 16)),
 			level: num$2(row.level, fallback.level, 0, 1),
 			pan: num$2(row.pan, fallback.pan, -1, 1),
@@ -1620,17 +1623,23 @@ var useRivet = create((set) => ({
 			if (index !== s.selected) return part;
 			const on = [...part.on];
 			const accent = [...part.accent];
+			const double = [...part.double ?? part.on.map(() => false)];
 			if (s.writeMode === "accent") {
 				if (!on[step]) on[step] = true;
 				accent[step] = !accent[step];
+			} else if (s.writeMode === "double") {
+				if (!on[step]) on[step] = true;
+				double[step] = !double[step];
 			} else if (on[step]) {
 				on[step] = false;
 				accent[step] = false;
+				double[step] = false;
 			} else on[step] = true;
 			return {
 				...part,
 				on,
-				accent
+				accent,
+				double
 			};
 		});
 		return {
@@ -1641,22 +1650,27 @@ var useRivet = create((set) => ({
 			dirty: true
 		};
 	}),
-	printStep: (index, step, accent) => set((s) => {
+	printStep: (index, step, accent, doubled = false) => set((s) => {
 		const at = step | 0;
 		if (at < 0 || at > 15) return s.selected === index ? s : { selected: index };
 		const current = s.kit.parts[index];
 		if (!current || at >= current.length) return s.selected === index ? s : { selected: index };
-		if (current.on[at] && (!accent || current.accent[at])) return s.selected === index ? s : { selected: index };
+		if (doubled) {
+			if (current.on[at] && current.double?.[at]) return s.selected === index ? s : { selected: index };
+		} else if (current.on[at] && (!accent || current.accent[at])) return s.selected === index ? s : { selected: index };
 		const parts = s.kit.parts.map((row, i) => {
 			if (i !== index) return row;
 			const on = [...row.on];
 			const marks = [...row.accent];
+			const doubles = [...row.double ?? row.on.map(() => false)];
 			on[at] = true;
 			if (accent) marks[at] = true;
+			if (doubled) doubles[at] = true;
 			return {
 				...row,
 				on,
-				accent: marks
+				accent: marks,
+				double: doubles
 			};
 		});
 		return {
@@ -1692,7 +1706,7 @@ var useRivet = create((set) => ({
 					presetName: name,
 					dirty: !!saved.dirty,
 					selected,
-					writeMode: saved.writeMode === "accent" ? "accent" : "step",
+					writeMode: saved.writeMode === "accent" ? "accent" : saved.writeMode === "double" ? "double" : "step",
 					ready: true
 				};
 			} catch {
@@ -1772,11 +1786,11 @@ var RivetEngine = class {
 	node = null;
 	unsub = null;
 	async start() {
-		const { boot } = await import("./host-OCdIMT81.mjs");
+		const { boot } = await import("./host-CikhKx00.mjs");
 		await boot();
 	}
 	async resume() {
-		const { boot } = await import("./host-OCdIMT81.mjs");
+		const { boot } = await import("./host-CikhKx00.mjs");
 		await boot();
 	}
 	async suspend() {}
@@ -1794,7 +1808,8 @@ var MODULE_IDS = [
 	"latch",
 	"tread",
 	"maze",
-	"prism",
+	"loom",
+	"ratchet",
 	"desk"
 ];
 var MODULES = [
@@ -1839,12 +1854,20 @@ var MODULES = [
 		subtitle: "MZ-2 · Generative pair"
 	},
 	{
-		id: "prism",
-		label: "Prism",
-		short: "PX",
-		cable: "cable-px",
-		title: "PRISM",
-		subtitle: "PX-10 · Filter bank"
+		id: "loom",
+		label: "Loom",
+		short: "LM",
+		cable: "cable-lm",
+		title: "LOOM",
+		subtitle: "LM-4 · Paraphonic"
+	},
+	{
+		id: "ratchet",
+		label: "Ratchet",
+		short: "RT",
+		cable: "cable-rt",
+		title: "RATCHET",
+		subtitle: "Clocks"
 	},
 	{
 		id: "desk",
@@ -1852,7 +1875,7 @@ var MODULES = [
 		short: "DK",
 		cable: "cable-dk",
 		title: "DESK",
-		subtitle: "Mix and process"
+		subtitle: "Mix, echo, and reverb"
 	}
 ];
 var VOICE_IDS = [
@@ -1861,13 +1884,16 @@ var VOICE_IDS = [
 	"latch",
 	"tread",
 	"maze",
-	"prism"
+	"loom"
 ];
 function moduleMeta(id) {
 	return MODULES.find((item) => item.id === id) ?? MODULES[0];
 }
 function cableId(from, to) {
 	return `${from}>${to}`;
+}
+function isVoice$1(id) {
+	return id !== "desk" && id !== "ratchet";
 }
 var KEY$3 = "bench-clock-v2";
 function freshArmed(on) {
@@ -1877,7 +1903,7 @@ function freshArmed(on) {
 		latch: false,
 		tread: false,
 		maze: false,
-		prism: false
+		loom: false
 	};
 }
 var useClock = create((set) => ({
@@ -1906,7 +1932,8 @@ var useClock = create((set) => ({
 				};
 				const saved = JSON.parse(raw);
 				const armed = freshArmed(false);
-				for (const id of VOICE_IDS) armed[id] = !!saved.armed?.[id];
+				for (const id of VOICE_IDS) if (saved.armed && id in saved.armed) armed[id] = !!saved.armed[id];
+				else if (id === "loom") armed.loom = !!saved.armed?.prism;
 				const bpm = typeof saved.bpm === "number" ? saved.bpm : s.bpm;
 				return {
 					bpm: Math.round(Math.min(240, Math.max(40, bpm))),
@@ -1930,15 +1957,53 @@ function persistClock() {
 	}));
 }
 function isVoice(id) {
-	return id !== "desk";
+	return isVoice$1(id);
 }
 var KEY$2 = "bench-desk-v1";
+var VERB_MACHINES = [
+	{
+		id: "room",
+		label: "Room",
+		hint: "Short and close. A small room with little wash."
+	},
+	{
+		id: "hall",
+		label: "Hall",
+		hint: "A long, smooth hall. The default."
+	},
+	{
+		id: "plate",
+		label: "Plate",
+		hint: "Bright and dense, like a metal plate."
+	},
+	{
+		id: "bloom",
+		label: "Bloom",
+		hint: "The tail swells in after the note, instead of hitting at once."
+	},
+	{
+		id: "cloud",
+		label: "Cloud",
+		hint: "Huge, dark, and slowly moving."
+	},
+	{
+		id: "shimmer",
+		label: "Shimmer",
+		hint: "The tail is pitched up an octave and fed back into the hall."
+	},
+	{
+		id: "chorale",
+		label: "Chorale",
+		hint: "A moderate tail with a strong chorus in the tank."
+	}
+];
 function strip(level, pan = 0) {
 	return {
 		level,
 		pan,
 		mute: false,
-		send: 0
+		send: 0,
+		verb: 0
 	};
 }
 function fresh() {
@@ -1948,13 +2013,16 @@ function fresh() {
 		latch: strip(.7, -.15),
 		tread: strip(.7, .15),
 		maze: strip(.65, -.3),
-		prism: strip(.6, .3)
+		loom: strip(.6, .3)
 	};
 }
 function num$1(value, fallback, min, max) {
 	const n = typeof value === "number" ? value : Number(value);
 	if (!Number.isFinite(n)) return fallback;
 	return Math.min(max, Math.max(min, n));
+}
+function machine(value) {
+	return VERB_MACHINES.some((item) => item.id === value) ? value : "hall";
 }
 var useDesk = create((set) => ({
 	channels: fresh(),
@@ -1963,6 +2031,12 @@ var useDesk = create((set) => ({
 	delay: .22,
 	delayMix: .12,
 	feedback: .25,
+	verb: .42,
+	verbDecay: .62,
+	verbSize: .7,
+	verbTone: .52,
+	verbColor: .55,
+	verbMachine: "hall",
 	ready: false,
 	setChannel: (id, partial) => set((s) => ({ channels: {
 		...s.channels,
@@ -1980,14 +2054,17 @@ var useDesk = create((set) => ({
 				if (!raw) return { ready: true };
 				const saved = JSON.parse(raw);
 				const channels = fresh();
+				const rows = { ...saved.channels ?? {} };
+				if (!rows.loom && rows.prism) rows.loom = rows.prism;
 				for (const id of VOICE_IDS) {
-					const row = saved.channels?.[id];
+					const row = rows[id];
 					if (!row) continue;
 					channels[id] = {
 						level: num$1(row.level, channels[id].level, 0, 1),
 						pan: num$1(row.pan, channels[id].pan, -1, 1),
 						mute: !!row.mute,
-						send: num$1(row.send, channels[id].send, 0, 1)
+						send: num$1(row.send, channels[id].send, 0, 1),
+						verb: num$1(row.verb, 0, 0, 1)
 					};
 				}
 				return {
@@ -1997,6 +2074,12 @@ var useDesk = create((set) => ({
 					delay: num$1(saved.delay, s.delay, .02, .9),
 					delayMix: num$1(saved.delayMix, s.delayMix, 0, .8),
 					feedback: num$1(saved.feedback, s.feedback, 0, .75),
+					verb: num$1(saved.verb, s.verb, 0, 1),
+					verbDecay: num$1(saved.verbDecay, s.verbDecay, 0, 1),
+					verbSize: num$1(saved.verbSize, s.verbSize, 0, 1),
+					verbTone: num$1(saved.verbTone, s.verbTone, 0, 1),
+					verbColor: num$1(saved.verbColor, s.verbColor, 0, 1),
+					verbMachine: machine(saved.verbMachine),
 					ready: true
 				};
 			} catch {
@@ -2015,14 +2098,353 @@ function persistDesk() {
 		drive: s.drive,
 		delay: s.delay,
 		delayMix: s.delayMix,
-		feedback: s.feedback
+		feedback: s.feedback,
+		verb: s.verb,
+		verbDecay: s.verbDecay,
+		verbSize: s.verbSize,
+		verbTone: s.verbTone,
+		verbColor: s.verbColor,
+		verbMachine: s.verbMachine
 	}));
+}
+var WHITE = {
+	KeyA: 0,
+	KeyS: 2,
+	KeyD: 4,
+	KeyF: 5,
+	KeyG: 7,
+	KeyH: 9,
+	KeyJ: 11,
+	KeyK: 12,
+	KeyL: 14,
+	Semicolon: 16
+};
+var BLACK = {
+	KeyW: 1,
+	KeyE: 3,
+	KeyT: 6,
+	KeyY: 8,
+	KeyU: 10,
+	KeyO: 13,
+	KeyP: 15
+};
+function empty() {
+	return {
+		held: [],
+		sustained: []
+	};
+}
+function sounding(hand, pedal) {
+	if (!pedal) return hand.held;
+	return [.../* @__PURE__ */ new Set([...hand.held, ...hand.sustained])];
+}
+function add(list, note) {
+	return list.includes(note) ? list : [...list, note];
+}
+function drop(list, note) {
+	return list.filter((item) => item !== note);
+}
+var usePlay = create((set, get) => ({
+	latch: empty(),
+	loom: empty(),
+	pedal: false,
+	bend: 0,
+	octave: 3,
+	target: "loom",
+	keys: {},
+	devices: [],
+	midi: "idle",
+	setTarget: (target) => set({ target }),
+	noteOn: (target, note) => {
+		set((s) => {
+			const midi = Math.round(Math.min(127, Math.max(0, note)));
+			const hand = s[target];
+			return { [target]: {
+				held: add(hand.held, midi),
+				sustained: drop(hand.sustained, midi)
+			} };
+		});
+		played();
+	},
+	noteOff: (target, note) => {
+		set((s) => {
+			const midi = Math.round(note);
+			const hand = s[target];
+			return { [target]: {
+				held: drop(hand.held, midi),
+				sustained: s.pedal ? add(hand.sustained, midi) : drop(hand.sustained, midi)
+			} };
+		});
+		played();
+	},
+	setPedal: (on) => {
+		set((s) => ({
+			pedal: on,
+			latch: on ? s.latch : {
+				held: s.latch.held,
+				sustained: []
+			},
+			loom: on ? s.loom : {
+				held: s.loom.held,
+				sustained: []
+			}
+		}));
+		played();
+	},
+	setBend: (bend) => {
+		set({ bend: Math.min(2, Math.max(-2, bend)) });
+		played();
+	},
+	shiftOctave: (dir) => set((s) => ({ octave: Math.min(7, Math.max(0, s.octave + dir)) })),
+	pressKey: (code, target) => {
+		if (code === "KeyZ") {
+			get().shiftOctave(-1);
+			return null;
+		}
+		if (code === "KeyX") {
+			get().shiftOctave(1);
+			return null;
+		}
+		const semi = WHITE[code] ?? BLACK[code];
+		if (semi === void 0) return null;
+		const note = 12 * (get().octave + 1) + semi;
+		if (get().keys[code] === note) return note;
+		set((s) => ({ keys: {
+			...s.keys,
+			[code]: note
+		} }));
+		get().noteOn(target, note);
+		return note;
+	},
+	releaseKey: (code, target) => {
+		const note = get().keys[code];
+		if (note === void 0) return;
+		set((s) => {
+			const keys = { ...s.keys };
+			delete keys[code];
+			return { keys };
+		});
+		get().noteOff(target, note);
+	},
+	releaseKeys: (target) => {
+		const notes = Object.values(get().keys);
+		set({ keys: {} });
+		for (const note of notes) get().noteOff(target, note);
+	},
+	setMidi: (midi, devices) => set({
+		midi,
+		devices: devices ?? get().devices
+	})
+}));
+function notesFor(target) {
+	const s = usePlay.getState();
+	return sounding(s[target], s.pedal);
+}
+function pianoSemi(code) {
+	return WHITE[code] ?? BLACK[code];
+}
+var played = () => {};
+function onPlayed(fn) {
+	played = fn;
+}
+var midiBound = false;
+async function openMidi() {
+	if (midiBound || typeof navigator === "undefined") return;
+	if (!navigator.requestMIDIAccess) {
+		usePlay.getState().setMidi("missing");
+		return;
+	}
+	try {
+		const midi = await navigator.requestMIDIAccess();
+		midiBound = true;
+		const listen = () => {
+			const names = [];
+			midi.inputs.forEach((input) => {
+				names.push(input.name || "MIDI");
+				input.onmidimessage = (event) => {
+					const data = event.data;
+					if (!data || data.length < 2) return;
+					const cmd = data[0] & 240;
+					const note = data[1];
+					const vel = data.length > 2 ? data[2] : 0;
+					const target = usePlay.getState().target;
+					if (cmd === 144 && vel > 0) usePlay.getState().noteOn(target, note);
+					else if (cmd === 128 || cmd === 144 && vel === 0) usePlay.getState().noteOff(target, note);
+					else if (cmd === 176 && note === 64) usePlay.getState().setPedal(vel >= 64);
+					else if (cmd === 224 && data.length > 2) {
+						const value = (data[2] << 7 | data[1]) - 8192;
+						usePlay.getState().setBend(value / 8192 * 2);
+					}
+				};
+			});
+			usePlay.getState().setMidi(names.length ? "open" : "missing", names);
+		};
+		listen();
+		midi.onstatechange = listen;
+	} catch {
+		midiBound = false;
+		usePlay.getState().setMidi("blocked");
+	}
+}
+/** Module outputs you can patch into the desk reverb. */
+var AUDIO_FROMS = [
+	{
+		id: "undertone",
+		label: "Undertone",
+		hint: "Undertone’s VCA."
+	},
+	{
+		id: "latch",
+		label: "Latch",
+		hint: "Latch’s VCA, after its filter and envelope."
+	},
+	{
+		id: "rivet",
+		label: "Rivet",
+		hint: "Rivet’s drum mix."
+	},
+	{
+		id: "tread",
+		label: "Tread",
+		hint: "Tread’s dual drum voice."
+	},
+	{
+		id: "maze",
+		label: "Maze",
+		hint: "Maze’s generative pair."
+	},
+	{
+		id: "loom",
+		label: "Loom",
+		hint: "Loom’s paraphonic mix, after the shared filter."
+	}
+];
+var AUDIO_TOS = [{
+	id: "desk",
+	label: "Desk verb",
+	hint: "Into Desk’s reverb. Mix, decay, and the room are on Desk. Mute the dry channel if you want only the wash."
+}];
+var CLOCK_FROMS = [
+	{
+		id: "16",
+		label: "16th",
+		hint: "One pulse per sequencer step at Ratchet’s tempo."
+	},
+	{
+		id: "8",
+		label: "8th",
+		hint: "Half as fast as the 16th clock. Steps last twice as long."
+	},
+	{
+		id: "4",
+		label: "Quarter",
+		hint: "A pulse every quarter note."
+	},
+	{
+		id: "2",
+		label: "Half",
+		hint: "A pulse every half note. Slow patterns, long drones between steps."
+	}
+];
+var CLOCK_TOS = [
+	{
+		id: "undertone",
+		label: "Undertone",
+		hint: "Steps Undertone’s rhythm generators. No cable, no pulse."
+	},
+	{
+		id: "rivet",
+		label: "Rivet",
+		hint: "Steps every Rivet voice. Length still lets a voice loop early."
+	},
+	{
+		id: "latch",
+		label: "Latch",
+		hint: "Steps Latch’s sequence and arp. The keyboard still plays with no clock."
+	},
+	{
+		id: "tread",
+		label: "Tread",
+		hint: "Steps Tread’s pitch and velocity rows."
+	},
+	{
+		id: "maze",
+		label: "Maze",
+		hint: "Steps both Maze lanes. Lane B can still divide this clock."
+	},
+	{
+		id: "loom",
+		label: "Loom",
+		hint: "Steps Loom’s 32-step sequence. Held keys play with no clock."
+	}
+];
+var FROM = new Set(AUDIO_FROMS.map((item) => item.id));
+var TO = new Set(AUDIO_TOS.map((item) => item.id));
+var CLOCK_FROM = new Set(CLOCK_FROMS.map((item) => item.id));
+var CLOCK_TO = new Set(CLOCK_TOS.map((item) => item.id));
+function takeCables(value, from, to, limit, oneDest) {
+	if (!Array.isArray(value)) return [];
+	const cables = [];
+	const seen = /* @__PURE__ */ new Set();
+	const dests = /* @__PURE__ */ new Set();
+	for (const raw of value) {
+		if (!raw || typeof raw !== "object") continue;
+		const row = raw;
+		if (typeof row.from !== "string" || typeof row.to !== "string") continue;
+		if (!from.has(row.from) || !to.has(row.to)) continue;
+		const id = cableId(row.from, row.to);
+		if (seen.has(id)) continue;
+		if (oneDest && dests.has(row.to)) {
+			const prev = cables.findIndex((cable) => cable.to === row.to);
+			if (prev >= 0) cables.splice(prev, 1);
+		}
+		seen.add(id);
+		dests.add(row.to);
+		const amount = typeof row.amount === "number" && Number.isFinite(row.amount) ? row.amount : .65;
+		cables.push({
+			id,
+			from: row.from,
+			to: row.to,
+			amount: Math.min(1, Math.max(0, amount))
+		});
+		if (cables.length >= limit) break;
+	}
+	return cables;
+}
+function cleanRoutes(value) {
+	return takeCables(value, FROM, TO, 12, false);
+}
+function cleanClocks(value) {
+	return takeCables(value, CLOCK_FROM, CLOCK_TO, 6, true);
+}
+function defaultClocks() {
+	return VOICE_IDS.map((to) => ({
+		id: cableId("16", to),
+		from: "16",
+		to,
+		amount: 1
+	}));
+}
+var useRoutes = create((set) => ({
+	cables: [],
+	clocks: defaultClocks(),
+	setCables: (cables) => set({ cables: cleanRoutes(cables) }),
+	setClocks: (clocks) => set({ clocks: cleanClocks(clocks) })
+}));
+function clockDivision(from) {
+	if (from === "8") return 2;
+	if (from === "4") return 4;
+	if (from === "2") return 8;
+	return 1;
+}
+function clockFor(id) {
+	return useRoutes.getState().clocks.find((cable) => cable.to === id);
 }
 var KEYS = {
 	latch: "latch-patch-v1",
 	tread: "tread-patch-v1",
 	maze: "maze-patch-v1",
-	prism: "prism-patch-v1"
+	loom: "loom-patch-v1"
 };
 function row(pattern, length, fallback = 0) {
 	const steps = Array.from({ length }, () => fallback);
@@ -2066,7 +2488,12 @@ function latchBass() {
 			from: "eg",
 			to: "cut",
 			amount: .7
-		}]
+		}],
+		arp: false,
+		arpMode: "up",
+		arpOct: 1,
+		arpRate: 2,
+		arpGate: .55
 	};
 }
 function latchPulse() {
@@ -2196,42 +2623,50 @@ var MAZE_PRESETS = [{
 	blurb: "The wavefolder is pushed and both lanes flip often.",
 	patch: mazeFold()
 }];
-function prismVowel() {
+function loomDrift() {
+	const gates = Array.from({ length: 32 }, (_, i) => i % 8 === 0);
 	return {
-		volume: .75,
-		tune: 57,
-		carrier: "saw",
-		mode: "program",
-		res: .62,
-		shift: 0,
-		levels: [
-			.2,
-			.85,
-			.35,
-			.15,
-			.7,
-			.25,
-			.1,
-			.45,
-			.15,
-			.05
-		]
+		volume: .72,
+		wave: "saw",
+		pw: .5,
+		root: 48,
+		intervals: [
+			7,
+			12,
+			19
+		],
+		spread: .35,
+		cutoff: .34,
+		res: .18,
+		egAmt: .42,
+		attack: .08,
+		decay: .45,
+		sustain: .8,
+		release: 1.1,
+		steps: Array.from({ length: 32 }, (_, i) => i % 16 === 0 ? 0 : i % 16 === 8 ? 7 : 0),
+		gates
 	};
 }
-function prismTalk() {
-	const patch = prismVowel();
-	patch.mode = "vocoder";
-	patch.shift = 2;
+function loomPulse() {
+	const patch = loomDrift();
+	patch.wave = "pulse";
+	patch.pw = .32;
+	patch.intervals = [
+		3,
+		10,
+		15
+	];
+	patch.cutoff = .48;
 	return patch;
 }
-var PRISM_PRESETS = [{
-	name: "Vowel",
-	blurb: "Ten bands held like a filter bank. A saw is the carrier.",
-	patch: prismVowel()
+var LOOM_PRESETS = [{
+	name: "Fifths",
+	blurb: "Four oscillators stacked in fifths. A slow filter. The sequence taps the root.",
+	patch: loomDrift()
 }, {
-	name: "Talk",
-	blurb: "Vocoder mode. Noise, or a mic, shapes the bands.",
-	patch: prismTalk()
+	name: "Pulse stack",
+	blurb: "Pulse waves a minor third apart. A little more filter.",
+	patch: loomPulse()
 }];
 function clone(value) {
 	return JSON.parse(JSON.stringify(value));
@@ -2282,7 +2717,7 @@ function makeStore(key, initial, presets) {
 var useLatch = makeStore(KEYS.latch, latchBass(), LATCH_PRESETS);
 var useTread = makeStore(KEYS.tread, treadKit(), TREAD_PRESETS);
 var useMaze = makeStore(KEYS.maze, mazeDrift(), MAZE_PRESETS);
-var usePrism = makeStore(KEYS.prism, prismVowel(), PRISM_PRESETS);
+var useLoom = makeStore(KEYS.loom, loomDrift(), LOOM_PRESETS);
 function persistVoice(key, read) {
 	if (typeof window === "undefined") return;
 	const s = read();
@@ -2299,7 +2734,7 @@ var FILES = {
 	latch: "/latch-processor.js",
 	tread: "/tread-processor.js",
 	maze: "/maze-processor.js",
-	prism: "/prism-processor.js"
+	loom: "/loom-processor.js"
 };
 function undertonePatch() {
 	const patch = useSynth.getState().patch;
@@ -2324,13 +2759,16 @@ var BenchHost = class {
 	gains = /* @__PURE__ */ new Map();
 	pans = /* @__PURE__ */ new Map();
 	sends = /* @__PURE__ */ new Map();
+	verbs = /* @__PURE__ */ new Map();
+	routeGains = /* @__PURE__ */ new Map();
+	dry = /* @__PURE__ */ new Map();
+	verbNode = null;
+	verbReturn = null;
 	master = null;
 	shaper = null;
 	delay = null;
 	delayMix = null;
 	feedback = null;
-	mod = null;
-	mic = null;
 	bound = false;
 	booting = null;
 	strikes = /* @__PURE__ */ new Set();
@@ -2338,7 +2776,7 @@ var BenchHost = class {
 		if (!this.ctx) return 0;
 		return Math.max(0, Math.round(this.ctx.currentTime * this.ctx.sampleRate));
 	}
-	hit(voice, accent = false) {
+	hit(voice, accent = false, doubled = false) {
 		const node = this.nodes.get("rivet");
 		if (!node) return;
 		const v = voice | 0;
@@ -2346,7 +2784,8 @@ var BenchHost = class {
 		node.port.postMessage({
 			type: "hit",
 			voice: v,
-			accent: !!accent
+			accent: !!accent,
+			double: !!doubled
 		});
 	}
 	onStrike(fn) {
@@ -2361,20 +2800,32 @@ var BenchHost = class {
 		if (id === "latch") return useLatch.getState().patch;
 		if (id === "tread") return useTread.getState().patch;
 		if (id === "maze") return useMaze.getState().patch;
-		return usePrism.getState().patch;
+		return useLoom.getState().patch;
 	}
 	flush(id) {
 		const node = this.nodes.get(id);
 		if (!node) return;
 		const clock = useClock.getState();
+		const cable = clockFor(id);
+		const play = usePlay.getState();
+		const patch = {
+			...this.patchFor(id),
+			bpm: clock.bpm / clockDivision(cable?.from),
+			playing: clock.playing && clock.armed[id] && !!cable,
+			syncFrame: clock.startFrame
+		};
+		if (id === "latch") {
+			const notes = notesFor("latch");
+			patch.live = notes.length ? notes[notes.length - 1] : -1;
+			patch.bend = play.bend;
+		}
+		if (id === "loom") {
+			patch.notes = notesFor("loom").slice(0, 4);
+			patch.bend = play.bend;
+		}
 		node.port.postMessage({
 			type: "patch",
-			patch: {
-				...this.patchFor(id),
-				bpm: clock.bpm,
-				playing: clock.playing && clock.armed[id],
-				syncFrame: clock.startFrame
-			}
+			patch
 		});
 	}
 	broadcast() {
@@ -2391,12 +2842,35 @@ var BenchHost = class {
 			if (gain) gain.gain.value = strip.mute ? 0 : strip.level;
 			if (pan) pan.pan.value = strip.pan;
 			if (send) send.gain.value = strip.mute ? 0 : strip.send * .8;
+			const verb = this.verbs.get(id);
+			if (verb) verb.gain.value = strip.mute ? 0 : (strip.verb || 0) * .9;
 		}
 		if (this.master) this.master.gain.value = desk.master;
 		if (this.shaper) this.shaper.curve = driveCurve(desk.drive);
 		if (this.delay) this.delay.delayTime.value = desk.delay;
 		if (this.delayMix) this.delayMix.gain.value = desk.delayMix;
 		if (this.feedback) this.feedback.gain.value = desk.feedback;
+		if (this.verbReturn) this.verbReturn.gain.value = desk.verb;
+		if (this.verbNode) this.verbNode.port.postMessage({
+			type: "patch",
+			patch: {
+				machine: desk.verbMachine,
+				decay: desk.verbDecay,
+				size: desk.verbSize,
+				tone: desk.verbTone,
+				color: desk.verbColor
+			}
+		});
+	}
+	applyRoutes() {
+		if (!this.ctx) return;
+		const cables = useRoutes.getState().cables;
+		const now = this.ctx.currentTime;
+		for (const [key, gain] of this.routeGains) {
+			const hit = cables.find((cable) => `${cable.from}>${cable.to}` === key);
+			const level = hit ? Math.min(1, Math.max(0, hit.amount)) * .85 : 0;
+			gain.gain.setTargetAtTime(level, now, .02);
+		}
 	}
 	bind() {
 		if (this.bound) return;
@@ -2407,8 +2881,12 @@ var BenchHost = class {
 		useLatch.subscribe(() => this.flush("latch"));
 		useTread.subscribe(() => this.flush("tread"));
 		useMaze.subscribe(() => this.flush("maze"));
-		usePrism.subscribe(() => this.flush("prism"));
+		useLoom.subscribe(() => this.flush("loom"));
 		useDesk.subscribe(() => this.applyDesk());
+		useRoutes.subscribe(() => {
+			this.applyRoutes();
+			this.broadcast();
+		});
 	}
 	onMeter(id, data) {
 		if (data?.type !== "meter" || !data.meter) return;
@@ -2421,6 +2899,7 @@ var BenchHost = class {
 			this.bind();
 			this.broadcast();
 			this.applyDesk();
+			this.applyRoutes();
 			return;
 		}
 		if (this.booting) return this.booting;
@@ -2436,22 +2915,33 @@ var BenchHost = class {
 		await ctx.resume();
 		const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
 		for (const id of VOICE_IDS) await ctx.audioWorklet.addModule(`${prefix}${FILES[id]}`);
+		await ctx.audioWorklet.addModule(`${prefix}/reverb-processor.js`);
 		const sum = ctx.createGain();
 		const shaper = ctx.createWaveShaper();
 		const master = ctx.createGain();
 		const delay = ctx.createDelay(1.2);
 		const delayMix = ctx.createGain();
 		const feedback = ctx.createGain();
+		const verbBus = ctx.createGain();
+		const verb = new AudioWorkletNode(ctx, "reverb", {
+			numberOfInputs: 1,
+			numberOfOutputs: 1,
+			outputChannelCount: [2]
+		});
+		const verbReturn = ctx.createGain();
 		sum.connect(shaper);
 		shaper.connect(master);
 		delay.connect(delayMix);
 		delayMix.connect(master);
 		delay.connect(feedback);
 		feedback.connect(delay);
+		verbBus.connect(verb);
+		verb.connect(verbReturn);
+		verbReturn.connect(master);
 		master.connect(ctx.destination);
 		for (const id of VOICE_IDS) {
 			const node = new AudioWorkletNode(ctx, id, {
-				numberOfInputs: id === "prism" ? 1 : 0,
+				numberOfInputs: 0,
 				numberOfOutputs: 1,
 				outputChannelCount: [2]
 			});
@@ -2461,21 +2951,36 @@ var BenchHost = class {
 				if (data.type === "meter") this.onMeter(id, data);
 				else if (id === "rivet" && data.type === "struck" && typeof data.voice === "number") {
 					const step = typeof data.step === "number" ? data.step : -1;
-					for (const fn of this.strikes) fn(data.voice, step, !!data.accent);
+					for (const fn of this.strikes) fn(data.voice, step, !!data.accent, !!data.double);
 				}
 			};
 			const gain = ctx.createGain();
 			const pan = ctx.createStereoPanner();
+			const thru = ctx.createGain();
 			const send = ctx.createGain();
+			const verbSend = ctx.createGain();
 			node.connect(gain);
 			gain.connect(pan);
-			pan.connect(sum);
+			pan.connect(thru);
+			thru.connect(sum);
 			gain.connect(send);
 			send.connect(delay);
+			gain.connect(verbSend);
+			verbSend.connect(verbBus);
+			verbSend.gain.value = 0;
 			this.nodes.set(id, node);
 			this.gains.set(id, gain);
 			this.pans.set(id, pan);
+			this.dry.set(id, thru);
 			this.sends.set(id, send);
+			this.verbs.set(id, verbSend);
+			const tap = ctx.createGain();
+			gain.connect(tap);
+			const route = ctx.createGain();
+			route.gain.value = 0;
+			tap.connect(route);
+			route.connect(verbBus);
+			this.routeGains.set(`${id}>desk`, route);
 		}
 		this.ctx = ctx;
 		this.master = master;
@@ -2483,37 +2988,19 @@ var BenchHost = class {
 		this.delay = delay;
 		this.delayMix = delayMix;
 		this.feedback = feedback;
+		this.verbNode = verb;
+		this.verbReturn = verbReturn;
 		this.bind();
 		this.broadcast();
 		this.applyDesk();
-	}
-	async setMic(on) {
-		await this.boot();
-		if (!on) {
-			this.mod?.disconnect();
-			this.mod = null;
-			this.mic?.getTracks().forEach((track) => track.stop());
-			this.mic = null;
-			return;
-		}
-		if (!this.ctx || !navigator.mediaDevices?.getUserMedia) throw new Error("This browser has no microphone input");
-		const stream = await navigator.mediaDevices.getUserMedia({ audio: {
-			echoCancellation: false,
-			noiseSuppression: false
-		} });
-		this.mod?.disconnect();
-		this.mic?.getTracks().forEach((track) => track.stop());
-		const src = this.ctx.createMediaStreamSource(stream);
-		const node = this.nodes.get("prism");
-		if (node) src.connect(node);
-		this.mod = src;
-		this.mic = stream;
-	}
-	get micOn() {
-		return !!this.mic;
+		this.applyRoutes();
 	}
 };
 var host = new BenchHost();
+onPlayed(() => {
+	if (!host.ctx) host.boot();
+	else host.broadcast();
+});
 function boot() {
 	return host.boot();
 }
@@ -2527,9 +3014,10 @@ var useBench = create((set) => ({
 	},
 	hydrate: () => {
 		if (useBench.getState().booted || typeof window === "undefined") return;
-		const saved = localStorage.getItem(KEY$1);
+		const raw = localStorage.getItem(KEY$1);
+		const named = raw === "prism" ? "loom" : raw;
 		set({
-			machine: saved && MODULE_IDS.includes(saved) ? saved : useBench.getState().machine,
+			machine: named && MODULE_IDS.includes(named) ? named : useBench.getState().machine,
 			booted: true
 		});
 	}
@@ -2543,6 +3031,7 @@ var LEGACY = [
 	"latch-patch-v1",
 	"tread-patch-v1",
 	"maze-patch-v1",
+	"loom-patch-v1",
 	"prism-patch-v1",
 	"bench-desk-v1",
 	"bench-clock-v2",
@@ -2621,6 +3110,18 @@ function latchPatch(saved) {
 	patch.gates = boolList(patch.gates, 32, base.gates);
 	patch.glides = boolList(patch.glides, 32, base.glides);
 	patch.cables = cleanCables(patch.cables);
+	patch.arp = !!patch.arp;
+	patch.arpMode = [
+		"up",
+		"down",
+		"updown",
+		"order",
+		"converge",
+		"random"
+	].includes(patch.arpMode) ? patch.arpMode : "up";
+	patch.arpOct = patch.arpOct === 2 || patch.arpOct === 3 ? patch.arpOct : 1;
+	patch.arpRate = patch.arpRate === 1 || patch.arpRate === 4 || patch.arpRate === 8 ? patch.arpRate : 2;
+	patch.arpGate = num(patch.arpGate, .08, .98, base.arpGate);
 	return patch;
 }
 function treadPatch(saved) {
@@ -2662,16 +3163,24 @@ function mazePatch(saved) {
 	patch.decay = num(patch.decay, .02, 1.2, base.decay);
 	return patch;
 }
-function prismPatch(saved) {
-	const base = prismVowel();
+function loomPatch(saved) {
+	const base = loomDrift();
 	const patch = merge(base, saved);
 	patch.volume = num(patch.volume, 0, 1, base.volume);
-	patch.tune = num(patch.tune, 36, 84, base.tune);
+	patch.root = Math.round(num(patch.root, 36, 84, base.root));
+	patch.spread = num(patch.spread, 0, 1, base.spread);
+	patch.pw = num(patch.pw, .08, .92, base.pw);
+	patch.cutoff = num(patch.cutoff, 0, 1, base.cutoff);
 	patch.res = num(patch.res, 0, 1, base.res);
-	patch.shift = Math.round(num(patch.shift, 0, 9, base.shift));
-	patch.carrier = patch.carrier === "noise" ? "noise" : "saw";
-	patch.mode = patch.mode === "vocoder" ? "vocoder" : "program";
-	patch.levels = numList(patch.levels, 10, base.levels, 0, 1);
+	patch.egAmt = num(patch.egAmt, 0, 1, base.egAmt);
+	patch.attack = num(patch.attack, .001, 2, base.attack);
+	patch.decay = num(patch.decay, .02, 2, base.decay);
+	patch.sustain = num(patch.sustain, 0, 1, base.sustain);
+	patch.release = num(patch.release, .02, 4, base.release);
+	patch.wave = patch.wave === "pulse" ? "pulse" : "saw";
+	patch.intervals = numList(patch.intervals, 3, base.intervals, 0, 24);
+	patch.steps = numList(patch.steps, 32, base.steps, 0, 36);
+	patch.gates = boolList(patch.gates, 32, base.gates);
 	return patch;
 }
 function blankArmed() {
@@ -2681,14 +3190,15 @@ function blankArmed() {
 		latch: false,
 		tread: false,
 		maze: false,
-		prism: false
+		loom: false
 	};
 }
 function armedFrom(saved) {
 	const armed = blankArmed();
 	if (!saved || typeof saved !== "object") return armed;
 	const row = saved;
-	for (const id of VOICE_IDS) armed[id] = !!row[id];
+	for (const id of VOICE_IDS) if (id in row) armed[id] = !!row[id];
+	else if (id === "loom") armed.loom = !!row.prism;
 	return armed;
 }
 function isModule(value) {
@@ -2700,7 +3210,7 @@ function seal() {
 	if (!useLatch.getState().ready) useLatch.setState({ ready: true });
 	if (!useTread.getState().ready) useTread.setState({ ready: true });
 	if (!useMaze.getState().ready) useMaze.setState({ ready: true });
-	if (!usePrism.getState().ready) usePrism.setState({ ready: true });
+	if (!useLoom.getState().ready) useLoom.setState({ ready: true });
 	if (!useClock.getState().ready) useClock.setState({ ready: true });
 	if (!useDesk.getState().ready) useDesk.setState({ ready: true });
 	if (!useBench.getState().booted) useBench.setState({ booted: true });
@@ -2708,14 +3218,17 @@ function seal() {
 function deskFrom(saved) {
 	const current = useDesk.getState();
 	const channels = { ...current.channels };
+	const savedChannels = saved?.channels ?? {};
+	if (!savedChannels.loom && savedChannels.prism) savedChannels.loom = savedChannels.prism;
 	for (const id of VOICE_IDS) {
-		const row = saved?.channels?.[id];
+		const row = savedChannels[id];
 		if (!row) continue;
 		channels[id] = {
 			level: num(row.level, 0, 1, channels[id].level),
 			pan: num(row.pan, -1, 1, channels[id].pan),
 			mute: !!row.mute,
-			send: num(row.send, 0, 1, channels[id].send)
+			send: num(row.send, 0, 1, channels[id].send),
+			verb: num(row.verb, 0, 1, channels[id].verb ?? 0)
 		};
 	}
 	useDesk.setState({
@@ -2725,11 +3238,18 @@ function deskFrom(saved) {
 		delay: num(saved?.delay, .02, .9, current.delay),
 		delayMix: num(saved?.delayMix, 0, .8, current.delayMix),
 		feedback: num(saved?.feedback, 0, .75, current.feedback),
+		verb: num(saved?.verb, 0, 1, current.verb),
+		verbDecay: num(saved?.verbDecay, 0, 1, current.verbDecay),
+		verbSize: num(saved?.verbSize, 0, 1, current.verbSize),
+		verbTone: num(saved?.verbTone, 0, 1, current.verbTone),
+		verbColor: num(saved?.verbColor, 0, 1, current.verbColor),
+		verbMachine: VERB_MACHINES.some((item) => item.id === saved?.verbMachine) ? saved.verbMachine : current.verbMachine,
 		ready: true
 	});
 }
 function apply(snap) {
-	const machine = isModule(snap.machine) ? snap.machine : useBench.getState().machine;
+	const requested = snap.machine === "prism" ? "loom" : snap.machine;
+	const machine = isModule(requested) ? requested : useBench.getState().machine;
 	useBench.setState({
 		machine,
 		booted: true
@@ -2753,7 +3273,7 @@ function apply(snap) {
 		presetName: named(KITS, snap.rivet?.presetName, rivet.presetName),
 		dirty: !!snap.rivet?.dirty,
 		selected: Math.round(num(snap.rivet?.selected, 0, 9, rivet.selected)),
-		writeMode: snap.rivet?.writeMode === "accent" ? "accent" : "step",
+		writeMode: snap.rivet?.writeMode === "accent" ? "accent" : snap.rivet?.writeMode === "double" ? "double" : "step",
 		ready: true
 	});
 	useLatch.setState({
@@ -2774,12 +3294,14 @@ function apply(snap) {
 		dirty: !!snap.maze?.dirty,
 		ready: true
 	});
-	usePrism.setState({
-		patch: prismPatch(snap.prism?.patch),
-		presetName: named(PRISM_PRESETS, snap.prism?.presetName, usePrism.getState().presetName),
-		dirty: !!snap.prism?.dirty,
+	useLoom.setState({
+		patch: loomPatch(snap.loom?.patch),
+		presetName: named(LOOM_PRESETS, snap.loom?.presetName, useLoom.getState().presetName),
+		dirty: !!snap.loom?.dirty,
 		ready: true
 	});
+	useRoutes.getState().setCables(cleanRoutes(snap.routes));
+	useRoutes.getState().setClocks(snap.clocks === void 0 ? defaultClocks() : cleanClocks(snap.clocks));
 }
 function capture() {
 	const clock = useClock.getState();
@@ -2789,7 +3311,7 @@ function capture() {
 	const latch = useLatch.getState();
 	const tread = useTread.getState();
 	const maze = useMaze.getState();
-	const prism = usePrism.getState();
+	const loom = useLoom.getState();
 	return {
 		v: 1,
 		machine: useBench.getState().machine,
@@ -2803,8 +3325,16 @@ function capture() {
 			drive: desk.drive,
 			delay: desk.delay,
 			delayMix: desk.delayMix,
-			feedback: desk.feedback
+			feedback: desk.feedback,
+			verb: desk.verb,
+			verbDecay: desk.verbDecay,
+			verbSize: desk.verbSize,
+			verbTone: desk.verbTone,
+			verbColor: desk.verbColor,
+			verbMachine: desk.verbMachine
 		},
+		routes: useRoutes.getState().cables,
+		clocks: useRoutes.getState().clocks,
 		undertone: {
 			patch: {
 				...synth.patch,
@@ -2838,10 +3368,10 @@ function capture() {
 			presetName: maze.presetName,
 			dirty: maze.dirty
 		},
-		prism: {
-			patch: prism.patch,
-			presetName: prism.presetName,
-			dirty: prism.dirty
+		loom: {
+			patch: loom.patch,
+			presetName: loom.presetName,
+			dirty: loom.dirty
 		}
 	};
 }
@@ -2856,7 +3386,7 @@ function write() {
 		persistVoice("latch", () => useLatch.getState());
 		persistVoice("tread", () => useTread.getState());
 		persistVoice("maze", () => useMaze.getState());
-		persistVoice("prism", () => usePrism.getState());
+		persistVoice("loom", () => useLoom.getState());
 		localStorage.setItem("bench-machine-v2", useBench.getState().machine);
 	} catch {}
 }
@@ -2878,7 +3408,7 @@ function legacy() {
 	useLatch.getState().hydrate();
 	useTread.getState().hydrate();
 	useMaze.getState().hydrate();
-	usePrism.getState().hydrate();
+	useLoom.getState().hydrate();
 	useClock.getState().hydrate();
 	useDesk.getState().hydrate();
 	useBench.getState().hydrate();
@@ -3018,9 +3548,10 @@ function bindSession() {
 	useLatch.subscribe(schedule);
 	useTread.subscribe(schedule);
 	useMaze.subscribe(schedule);
-	usePrism.subscribe(schedule);
+	useLoom.subscribe(schedule);
 	useClock.subscribe(schedule);
 	useDesk.subscribe(schedule);
+	useRoutes.subscribe(schedule);
 	useBench.subscribe(schedule);
 	window.addEventListener("pagehide", flushNow);
 	window.addEventListener("beforeunload", flushNow);
@@ -3096,7 +3627,474 @@ function Experiments() {
 		]
 	});
 }
+function cn$7(...parts) {
+	return parts.filter(Boolean).join(" ");
+}
+function Frame({ module, children }) {
+	const meta = moduleMeta(module);
+	const playing = useClock((s) => s.playing);
+	const armed = useClock((s) => s.armed);
+	const restored = useSession((s) => s.restored);
+	const kept = useSession((s) => s.kept);
+	const [busy, setBusy] = (0, import_react.useState)(false);
+	const [error, setError] = (0, import_react.useState)(null);
+	(0, import_react.useLayoutEffect)(() => {
+		bindSession();
+	}, []);
+	(0, import_react.useEffect)(() => {
+		const onKey = (event) => {
+			if (event.code !== "Space" || module === "rivet") return;
+			const target = event.target;
+			const tag = target?.tagName;
+			if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+			if (target?.getAttribute("role") === "slider") return;
+			event.preventDefault();
+			togglePlay();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [module]);
+	async function togglePlay() {
+		if (busy) return;
+		setBusy(true);
+		setError(null);
+		try {
+			await host.boot();
+			const clock = useClock.getState();
+			if (!clock.playing) {
+				if (isVoice(module) && !clock.armed[module] && !Object.values(clock.armed).some(Boolean)) useClock.getState().arm(module, true);
+				useClock.getState().setPlaying(true, host.frameNow());
+			} else useClock.getState().setPlaying(false, clock.startFrame);
+			host.broadcast();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Audio failed to start");
+		} finally {
+			setBusy(false);
+		}
+	}
+	function toggleRun() {
+		if (!isVoice(module)) return;
+		const on = !useClock.getState().armed[module];
+		useClock.getState().arm(module, on);
+		if (on && useClock.getState().playing) host.broadcast();
+	}
+	const thisArmed = isVoice(module) ? armed[module] : true;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", {
+		className: cn$7("min-h-dvh bg-bg px-2 py-2 pb-8 text-fg xl:px-4 xl:py-4", meta.cable),
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "faceplate faceplate-wide mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 py-4 xl:px-5 xl:py-4",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex gap-1 overflow-x-auto",
+					role: "tablist",
+					"aria-label": "Modules",
+					children: MODULES.map((item) => {
+						const on = item.id === "desk" || item.id === "ratchet" ? true : armed[item.id];
+						const selected = module === item.id;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							role: "tab",
+							"aria-selected": selected,
+							className: cn$7("inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", item.cable, selected ? "btn-on" : "border-line bg-inset text-fg"),
+							onClick: () => useBench.getState().setMachine(item.id),
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: cn$7("led", on && !selected && playing && "led-run", on && !selected && !playing && "led-on", selected && on && "bg-chassis"),
+								"aria-hidden": true
+							}), item.short]
+						}, item.id);
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+					className: "plate p-3",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							className: cn$7("flex h-14 w-full items-center justify-center gap-2 rounded-sm border font-display text-lg tracking-widest uppercase", playing ? "btn-on" : "border-line bg-inset text-fg"),
+							onClick: () => void togglePlay(),
+							disabled: busy,
+							children: [playing ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Square, {
+								size: 16,
+								"aria-hidden": true
+							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, {
+								size: 18,
+								"aria-hidden": true
+							}), busy ? "Powering" : playing ? "Stop" : "Play"]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "mt-4 flex flex-wrap items-end gap-4",
+							children: isVoice(module) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								"aria-pressed": thisArmed,
+								className: cn$7("h-11 rounded-sm border px-4 font-display text-sm tracking-widest uppercase", thisArmed ? "btn-on" : "border-line bg-inset text-fg"),
+								onClick: toggleRun,
+								children: [
+									meta.label,
+									" ",
+									thisArmed ? "on" : "off"
+								]
+							}) : null
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "mt-3 text-sm leading-relaxed text-muted",
+							children: [
+								"Play runs the transport. Tempo and the clocks that step each module are on Ratchet. Turning a module off stops only that sequencer. Latch and Loom keyboards still play. Mute on Desk silences a channel. Switching panels does not stop the others. ",
+								restored ? "Picked up where you left off. " : "",
+								"Knobs, cables, and patterns stay on this device",
+								kept ? " — kept." : "."
+							]
+						}),
+						error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-2 text-sm text-spice",
+							children: error
+						}) : null
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Experiments, {}),
+				children
+			]
+		})
+	});
+}
+var WHITES = [
+	0,
+	2,
+	4,
+	5,
+	7,
+	9,
+	11,
+	12,
+	14,
+	16
+];
+var BLACKS = [
+	{
+		semi: 1,
+		left: "7%"
+	},
+	{
+		semi: 3,
+		left: "17%"
+	},
+	{
+		semi: 6,
+		left: "37%"
+	},
+	{
+		semi: 8,
+		left: "47%"
+	},
+	{
+		semi: 10,
+		left: "57%"
+	},
+	{
+		semi: 13,
+		left: "77%"
+	},
+	{
+		semi: 15,
+		left: "87%"
+	}
+];
+function cn$6(...parts) {
+	return parts.filter(Boolean).join(" ");
+}
+function KeysListen({ target }) {
+	(0, import_react.useEffect)(() => {
+		if (target) {
+			usePlay.getState().setTarget(target);
+			openMidi();
+		}
+		if (!target) return;
+		const down = (event) => {
+			const tag = event.target?.tagName;
+			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+			if (event.repeat && event.code !== "KeyZ" && event.code !== "KeyX") return;
+			if (pianoSemi(event.code) === void 0 && event.code !== "KeyZ" && event.code !== "KeyX") return;
+			event.preventDefault();
+			usePlay.getState().pressKey(event.code, target);
+		};
+		const up = (event) => {
+			usePlay.getState().releaseKey(event.code, target);
+		};
+		const blur = () => usePlay.getState().releaseKeys(target);
+		window.addEventListener("keydown", down);
+		window.addEventListener("keyup", up);
+		window.addEventListener("blur", blur);
+		return () => {
+			usePlay.getState().releaseKeys(target);
+			window.removeEventListener("keydown", down);
+			window.removeEventListener("keyup", up);
+			window.removeEventListener("blur", blur);
+		};
+	}, [target]);
+	return null;
+}
+function Keyboard({ target }) {
+	const octave = usePlay((s) => s.octave);
+	const hand = usePlay((s) => s[target]);
+	const pedal = usePlay((s) => s.pedal);
+	const midi = usePlay((s) => s.midi);
+	const devices = usePlay((s) => s.devices);
+	const sounding = new Set(pedal ? [...hand.held, ...hand.sustained] : hand.held);
+	const base = 12 * (octave + 1);
+	const midiLine = midi === "open" ? devices.join(", ") : midi === "blocked" ? "MIDI permission blocked" : midi === "missing" ? "No MIDI keyboard found" : "Checking MIDI";
+	function down(semi) {
+		usePlay.getState().noteOn(target, base + semi);
+	}
+	function up(semi) {
+		usePlay.getState().noteOff(target, base + semi);
+	}
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+		className: "plate p-3",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mb-3 flex flex-wrap items-baseline justify-between gap-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					className: "font-display text-lg tracking-widest text-fg uppercase",
+					children: "Keyboard"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "font-display text-xs tracking-widest text-dim",
+					children: [
+						midiName(base),
+						" – ",
+						midiName(base + 16)
+					]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+				className: "mb-3 text-sm leading-relaxed text-muted",
+				children: [
+					"A row plays the white keys, starting on C. W E T Y U O P are the black keys. Z and X move the octave. Notes, the sustain pedal, and the pitch wheel are read on every MIDI channel while this panel is open. No knobs are mapped. ",
+					midiLine,
+					"."
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mb-3 flex gap-1",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						className: "h-11 rounded-sm border border-line bg-inset px-3 font-display text-sm tracking-widest text-fg uppercase",
+						onClick: () => usePlay.getState().shiftOctave(-1),
+						children: "Oct −"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						className: "h-11 rounded-sm border border-line bg-inset px-3 font-display text-sm tracking-widest text-fg uppercase",
+						onClick: () => usePlay.getState().shiftOctave(1),
+						children: "Oct +"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						className: "h-11 rounded-sm border border-line bg-inset px-3 font-display text-sm tracking-widest text-fg uppercase",
+						onClick: () => void openMidi(),
+						children: "MIDI"
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "relative h-36 select-none",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex h-full gap-1",
+					children: WHITES.map((semi) => {
+						const note = base + semi;
+						const on = sounding.has(note);
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							"aria-label": midiName(note),
+							"aria-pressed": on,
+							className: cn$6("h-full flex-1 rounded-sm border", on ? "btn-on" : "border-line bg-fg"),
+							onPointerDown: (event) => {
+								event.currentTarget.setPointerCapture(event.pointerId);
+								down(semi);
+							},
+							onPointerUp: () => up(semi),
+							onPointerCancel: () => up(semi)
+						}, semi);
+					})
+				}), BLACKS.map((key) => {
+					const note = base + key.semi;
+					const on = sounding.has(note);
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						"aria-label": midiName(note),
+						"aria-pressed": on,
+						style: { left: key.left },
+						className: cn$6("absolute top-0 z-10 h-20 w-[7%] -translate-x-1/2 rounded-sm border", on ? "btn-on" : "border-line bg-chassis"),
+						onPointerDown: (event) => {
+							event.currentTarget.setPointerCapture(event.pointerId);
+							down(key.semi);
+						},
+						onPointerUp: () => up(key.semi),
+						onPointerCancel: () => up(key.semi)
+					}, key.semi);
+				})]
+			})
+		]
+	});
+}
 function cn$5(...parts) {
+	return parts.filter(Boolean).join(" ");
+}
+function JackPlate({ title, mark, sources, dests, cables, onChange, hintStart, replaceDest = false }) {
+	const [armed, setArmed] = (0, import_react.useState)(null);
+	const [hint, setHint] = (0, import_react.useState)(hintStart);
+	const armedLabel = sources.find((item) => item.id === armed)?.label;
+	const inputs = dests;
+	function connect(to) {
+		if (!armed) return;
+		const id = cableId(armed, to);
+		const existing = cables.find((cable) => cable.id === id);
+		if (replaceDest) {
+			const rest = cables.filter((cable) => cable.to !== to);
+			onChange(existing ? rest : [...rest, {
+				id,
+				from: armed,
+				to,
+				amount: 1
+			}]);
+		} else onChange(existing ? cables.filter((cable) => cable.id !== id) : [...cables, {
+			id,
+			from: armed,
+			to,
+			amount: .65
+		}]);
+		setArmed(null);
+	}
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+		className: "plate p-3",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mb-3 flex items-baseline justify-between gap-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					className: "font-display text-lg tracking-widest text-fg uppercase",
+					children: title
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-display text-xs tracking-widest text-dim",
+					children: mark
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "path-line mb-3 text-sm leading-relaxed text-fg",
+				children: hint
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mb-2 font-display text-xs tracking-widest text-muted uppercase",
+				children: "Outputs"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "mb-3 flex flex-wrap gap-1",
+				children: sources.map((jack) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					className: cn$5("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", armed === jack.id ? "btn-on" : "border-line bg-inset text-fg"),
+					onClick: () => setArmed((current) => current === jack.id ? null : jack.id),
+					onPointerEnter: () => setHint(jack.hint),
+					onFocus: () => setHint(jack.hint),
+					children: jack.label
+				}, jack.id))
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mb-2 font-display text-xs tracking-widest text-muted uppercase",
+				children: armedLabel ? `Into — ${armedLabel}` : "Inputs"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "flex flex-wrap gap-1",
+				children: inputs.map((jack) => {
+					const cable = cables.find((item) => item.to === jack.id);
+					const used = replaceDest ? !!cable : cables.some((item) => item.to === jack.id && (!armed || item.from === armed));
+					const label = replaceDest && cable ? `${jack.label} · ${sources.find((item) => item.id === cable.from)?.label ?? cable.from}` : jack.label;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						disabled: !armed,
+						className: cn$5("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", used ? "jack-on bg-inset text-fg" : "border-line bg-inset text-fg", !armed && "opacity-80"),
+						onClick: () => connect(jack.id),
+						onPointerEnter: () => setHint(jack.hint),
+						onFocus: () => setHint(jack.hint),
+						children: label
+					}, jack.id);
+				})
+			}),
+			cables.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				type: "button",
+				className: "mt-3 h-11 rounded-sm border border-line bg-inset px-3 font-display text-sm tracking-widest text-fg uppercase",
+				onClick: () => onChange([]),
+				children: "Clear cables"
+			}) : null
+		]
+	});
+}
+function AudioBay() {
+	const cables = useRoutes((s) => s.cables);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JackPlate, {
+		title: "Audio",
+		mark: "Between modules",
+		hintStart: "Arm an output, then tap Desk verb. The dry channel stays up. Mute it on Desk if you want only the wash.",
+		sources: AUDIO_FROMS.map((jack) => ({
+			id: jack.id,
+			label: jack.label,
+			hint: jack.hint
+		})),
+		dests: AUDIO_TOS.map((jack) => ({
+			id: jack.id,
+			label: jack.label,
+			hint: jack.hint
+		})),
+		cables,
+		onChange: (next) => useRoutes.getState().setCables(next)
+	});
+}
+function Bay({ title, sources, dests, cables, onChange }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex flex-col gap-3 xl:sticky xl:top-3",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(JackPlate, {
+			title,
+			mark: "Jacks",
+			hintStart: "Hover a jack to read the path.",
+			sources,
+			dests,
+			cables,
+			onChange
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AudioBay, {})]
+	});
+}
+function PathBay({ title, paths }) {
+	const [hint, setHint] = (0, import_react.useState)("Hover a jack to read the path.");
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex flex-col gap-3 xl:sticky xl:top-3",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+			className: "plate p-3",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mb-3 flex items-baseline justify-between gap-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+						className: "font-display text-lg tracking-widest text-fg uppercase",
+						children: title
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "font-display text-xs tracking-widest text-dim",
+						children: "Normalled"
+					})]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "mb-3 text-sm leading-relaxed text-fg",
+					children: hint
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex flex-col gap-1",
+					children: paths.map((jack) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						className: "jack-on h-11 rounded-sm border bg-inset px-3 text-left font-display text-sm tracking-widest text-fg uppercase",
+						onPointerEnter: () => setHint(jack.hint),
+						onFocus: () => setHint(jack.hint),
+						children: jack.label
+					}, jack.id))
+				})
+			]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AudioBay, {})]
+	});
+}
+function cn$4(...parts) {
 	return parts.filter(Boolean).join(" ");
 }
 function clamp01(v) {
@@ -3167,7 +4165,7 @@ function Knob({ label, value, min, max, step, onChange, format, size = "md", sca
 				"aria-valuenow": value,
 				"aria-valuetext": shown,
 				"aria-orientation": "vertical",
-				className: cn$5("knob relative touch-none select-none rounded-full", size === "sm" && "size-12", size === "md" && "size-14", size === "lg" && "size-16", hot && "knob-hot"),
+				className: cn$4("knob relative touch-none select-none rounded-full", size === "sm" && "size-12", size === "md" && "size-14", size === "lg" && "size-16", hot && "knob-hot"),
 				onPointerDown,
 				onPointerMove,
 				onPointerUp: end,
@@ -3196,269 +4194,19 @@ function Knob({ label, value, min, max, step, onChange, format, size = "md", sca
 		]
 	});
 }
-function cn$4(...parts) {
-	return parts.filter(Boolean).join(" ");
-}
-function Frame({ module, children }) {
-	const meta = moduleMeta(module);
-	const playing = useClock((s) => s.playing);
-	const bpm = useClock((s) => s.bpm);
-	const armed = useClock((s) => s.armed);
-	const restored = useSession((s) => s.restored);
-	const kept = useSession((s) => s.kept);
-	const [busy, setBusy] = (0, import_react.useState)(false);
-	const [error, setError] = (0, import_react.useState)(null);
-	(0, import_react.useLayoutEffect)(() => {
-		bindSession();
-	}, []);
-	(0, import_react.useEffect)(() => {
-		const onKey = (event) => {
-			if (event.code !== "Space" || module === "rivet") return;
-			const target = event.target;
-			const tag = target?.tagName;
-			if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") return;
-			if (target?.getAttribute("role") === "slider") return;
-			event.preventDefault();
-			togglePlay();
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [module]);
-	async function togglePlay() {
-		if (busy) return;
-		setBusy(true);
-		setError(null);
-		try {
-			await host.boot();
-			const clock = useClock.getState();
-			if (!clock.playing) {
-				if (isVoice(module) && !clock.armed[module] && !Object.values(clock.armed).some(Boolean)) useClock.getState().arm(module, true);
-				useClock.getState().setPlaying(true, host.frameNow());
-			} else useClock.getState().setPlaying(false, clock.startFrame);
-			host.broadcast();
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Audio failed to start");
-		} finally {
-			setBusy(false);
-		}
-	}
-	function toggleRun() {
-		if (!isVoice(module)) return;
-		const on = !useClock.getState().armed[module];
-		useClock.getState().arm(module, on);
-		if (on && useClock.getState().playing) host.broadcast();
-	}
-	const thisArmed = isVoice(module) ? armed[module] : true;
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", {
-		className: cn$4("min-h-dvh bg-bg px-2 py-2 pb-8 text-fg xl:px-4 xl:py-4", meta.cable),
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "faceplate faceplate-wide mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 py-4 xl:px-5 xl:py-4",
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "flex gap-1 overflow-x-auto",
-					role: "tablist",
-					"aria-label": "Modules",
-					children: MODULES.map((item) => {
-						const on = item.id === "desk" ? true : armed[item.id];
-						const selected = module === item.id;
-						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							role: "tab",
-							"aria-selected": selected,
-							className: cn$4("inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", item.cable, selected ? "btn-on" : "border-line bg-inset text-fg"),
-							onClick: () => useBench.getState().setMachine(item.id),
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: cn$4("led", on && !selected && playing && "led-run", on && !selected && !playing && "led-on", selected && on && "bg-chassis"),
-								"aria-hidden": true
-							}), item.short]
-						}, item.id);
-					})
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-					className: "plate p-3",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							className: cn$4("flex h-14 w-full items-center justify-center gap-2 rounded-sm border font-display text-lg tracking-widest uppercase", playing ? "btn-on" : "border-line bg-inset text-fg"),
-							onClick: () => void togglePlay(),
-							disabled: busy,
-							children: [playing ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Square, {
-								size: 16,
-								"aria-hidden": true
-							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, {
-								size: 18,
-								"aria-hidden": true
-							}), busy ? "Powering" : playing ? "Stop" : "Play"]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "mt-4 flex flex-wrap items-end gap-4",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-								label: "Tempo",
-								size: "lg",
-								min: 40,
-								max: 240,
-								step: 1,
-								value: bpm,
-								readout: String(bpm),
-								caption: "Master BPM",
-								onChange: (next) => useClock.getState().setBpm(next)
-							}), isVoice(module) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								"aria-pressed": thisArmed,
-								className: cn$4("h-11 rounded-sm border px-4 font-display text-sm tracking-widest uppercase", thisArmed ? "btn-on" : "border-line bg-inset text-fg"),
-								onClick: toggleRun,
-								children: [
-									meta.label,
-									" ",
-									thisArmed ? "on" : "off"
-								]
-							}) : null]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							className: "mt-3 text-sm leading-relaxed text-muted",
-							children: [
-								"Tempo is the master clock. Turning a module off silences only that one. Switching panels does not stop the others. ",
-								restored ? "Picked up where you left off. " : "",
-								"Knobs, cables, and patterns stay on this device",
-								kept ? " — kept." : "."
-							]
-						}),
-						error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "mt-2 text-sm text-spice",
-							children: error
-						}) : null
-					]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Experiments, {}),
-				children
-			]
-		})
-	});
-}
 function cn$3(...parts) {
-	return parts.filter(Boolean).join(" ");
-}
-function Bay({ title, sources, dests, cables, onChange }) {
-	const [armed, setArmed] = (0, import_react.useState)(null);
-	const [hint, setHint] = (0, import_react.useState)("Hover a jack to read the path.");
-	const armedLabel = sources.find((item) => item.id === armed)?.label;
-	function show(text) {
-		setHint(text);
-	}
-	function connect(to) {
-		if (!armed) return;
-		const id = cableId(armed, to);
-		onChange(cables.find((cable) => cable.id === id) ? cables.filter((cable) => cable.id !== id) : [...cables, {
-			id,
-			from: armed,
-			to,
-			amount: .65
-		}]);
-		setArmed(null);
-	}
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-		className: "plate p-3 xl:sticky xl:top-3",
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mb-3 flex items-baseline justify-between gap-3",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-					className: "font-display text-lg tracking-widest text-fg uppercase",
-					children: title
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: "font-display text-xs tracking-widest text-dim",
-					children: "Jacks"
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "path-line mb-3 text-sm leading-relaxed text-fg",
-				children: hint
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "mb-2 font-display text-xs tracking-widest text-muted uppercase",
-				children: "Outputs"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "mb-3 flex flex-wrap gap-1",
-				children: sources.map((jack) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					type: "button",
-					className: cn$3("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", armed === jack.id ? "btn-on" : "border-line bg-inset text-fg"),
-					onClick: () => setArmed((current) => current === jack.id ? null : jack.id),
-					onPointerEnter: () => show(jack.hint),
-					onFocus: () => show(jack.hint),
-					children: jack.label
-				}, jack.id))
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "mb-2 font-display text-xs tracking-widest text-muted uppercase",
-				children: armedLabel ? `Into — ${armedLabel}` : "Inputs"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "flex flex-wrap gap-1",
-				children: dests.map((jack) => {
-					const used = cables.some((cable) => cable.to === jack.id && (!armed || cable.from === armed));
-					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						disabled: !armed,
-						className: cn$3("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", used ? "jack-on bg-inset text-fg" : "border-line bg-inset text-fg", !armed && "opacity-80"),
-						onClick: () => connect(jack.id),
-						onPointerEnter: () => show(jack.hint),
-						onFocus: () => show(jack.hint),
-						children: jack.label
-					}, jack.id);
-				})
-			}),
-			cables.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-				type: "button",
-				className: "mt-3 h-11 rounded-sm border border-line bg-inset px-3 font-display text-sm tracking-widest text-fg uppercase",
-				onClick: () => onChange([]),
-				children: "Clear cables"
-			}) : null
-		]
-	});
-}
-function PathBay({ title, paths }) {
-	const [hint, setHint] = (0, import_react.useState)("Hover a jack to read the path.");
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-		className: "plate p-3 xl:sticky xl:top-3",
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mb-3 flex items-baseline justify-between gap-3",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-					className: "font-display text-lg tracking-widest text-fg uppercase",
-					children: title
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: "font-display text-xs tracking-widest text-dim",
-					children: "Normalled"
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "mb-3 text-sm leading-relaxed text-fg",
-				children: hint
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "flex flex-col gap-1",
-				children: paths.map((jack) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					type: "button",
-					className: "jack-on h-11 rounded-sm border bg-inset px-3 text-left font-display text-sm tracking-widest text-fg uppercase",
-					onPointerEnter: () => setHint(jack.hint),
-					onFocus: () => setHint(jack.hint),
-					children: jack.label
-				}, jack.id))
-			})
-		]
-	});
-}
-function cn$2(...parts) {
 	return parts.filter(Boolean).join(" ");
 }
 function scramble(index) {
 	useRivet.getState().setPart(index, (part) => {
 		const on = part.on.map(() => Math.random() < .32);
 		const accent = on.map((hit) => hit && Math.random() < .3);
+		const double = on.map((hit) => hit && Math.random() < .22);
 		return {
 			...part,
 			on,
-			accent
+			accent,
+			double
 		};
 	});
 }
@@ -3470,11 +4218,11 @@ function voiceOf(code) {
 	return Number.isInteger(n) && n >= 0 && n <= 9 ? n : -1;
 }
 function playVoice(voice) {
-	const accent = useRivet.getState().writeMode === "accent";
+	const mode = useRivet.getState().writeMode;
 	useRivet.getState().select(voice);
 	const go = () => {
 		if (!useClock.getState().armed.rivet) useClock.getState().arm("rivet", true);
-		host.hit(voice, accent);
+		host.hit(voice, mode === "accent", mode === "double");
 	};
 	if (host.ctx?.state === "running") {
 		go();
@@ -3535,8 +4283,8 @@ function Rivet() {
 			playRef.current(voice);
 		};
 		window.addEventListener("keydown", onKey);
-		const off = host.onStrike((voice, step, accent) => {
-			if (step >= 0) useRivet.getState().printStep(voice, step, accent);
+		const off = host.onStrike((voice, step, accent, doubled) => {
+			if (step >= 0) useRivet.getState().printStep(voice, step, accent, doubled);
 		});
 		return () => {
 			window.removeEventListener("keydown", onKey);
@@ -3586,7 +4334,7 @@ function Rivet() {
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 						className: "mt-1 flex items-center gap-2",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: cn$2("led", sounding && "led-run"),
+							className: cn$3("led", sounding && "led-run"),
 							"aria-hidden": true
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "screw",
@@ -3607,7 +4355,7 @@ function Rivet() {
 						children: KITS.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
 							"aria-pressed": presetName === item.name && !dirty,
-							className: cn$2("h-11 rounded-sm border px-2 font-display text-sm tracking-widest uppercase", presetName === item.name && !dirty ? "btn-on" : "border-line bg-inset text-fg"),
+							className: cn$3("h-11 rounded-sm border px-2 font-display text-sm tracking-widest uppercase", presetName === item.name && !dirty ? "btn-on" : "border-line bg-inset text-fg"),
 							onClick: () => useRivet.getState().loadPreset(item.name),
 							children: item.name
 						}, item.name))
@@ -3676,7 +4424,7 @@ function Rivet() {
 								]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "mt-3 text-sm leading-relaxed text-muted",
-								children: "Ten synthesized drums. Each voice can loop a different number of steps. Stutter repeats a hit inside the step. Accent marks hit harder, and an accented agogo plays the higher bell."
+								children: "Ten synthesized drums. Each voice can loop a different number of steps. Stutter repeats every hit. A double is two full hits in one step. Accent hits harder, and an accented agogo plays the higher bell."
 							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
@@ -3691,7 +4439,7 @@ function Rivet() {
 											type: "button",
 											"aria-label": `${item.label}, key ${index === 0 ? "0 or space" : String(index)}`,
 											"aria-pressed": hot,
-											className: cn$2("flex h-11 touch-manipulation flex-col items-center justify-center rounded-sm border font-display uppercase select-none", hot ? "btn-on" : "border-line bg-inset text-fg"),
+											className: cn$3("flex h-11 touch-manipulation flex-col items-center justify-center rounded-sm border font-display uppercase select-none", hot ? "btn-on" : "border-line bg-inset text-fg"),
 											onPointerDown: (event) => {
 												if (event.button !== 0) return;
 												event.preventDefault();
@@ -3710,7 +4458,7 @@ function Rivet() {
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 									className: "mt-3 text-sm leading-relaxed text-muted",
-									children: "Keys 0–9 play the ten drums. Space is kick, same as 0. While the clock is running, a tap prints onto that voice’s steps."
+									children: "Keys 0–9 play the ten drums. Space is kick, same as 0. While the clock is running, a tap prints onto that voice’s steps. Double plays the diddle you are writing."
 								}),
 								playError ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 									className: "mt-2 text-sm text-spice",
@@ -3726,10 +4474,10 @@ function Rivet() {
 											type: "button",
 											role: "tab",
 											"aria-selected": selected === index,
-											className: cn$2("inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", selected === index ? "btn-on" : "border-line bg-inset text-fg"),
+											className: cn$3("inline-flex h-11 shrink-0 items-center gap-2 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", selected === index ? "btn-on" : "border-line bg-inset text-fg"),
 											onClick: () => useRivet.getState().select(index),
 											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: cn$2("led", hot && "led-on", selected === index && hot && "bg-chassis"),
+												className: cn$3("led", hot && "led-on", selected === index && hot && "bg-chassis"),
 												"aria-hidden": true
 											}), item.short]
 										}, item.id);
@@ -3754,34 +4502,45 @@ function Rivet() {
 									"aria-label": `${spec.label} steps`,
 									children: part.on.map((on, step) => {
 										const accent = part.accent[step];
+										const doubled = !!part.double?.[step];
 										const inLoop = step < part.length;
 										const here = playhead === step;
 										return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 											type: "button",
 											"aria-pressed": on,
-											"aria-label": `Step ${step + 1}${accent ? ", accent" : ""}`,
+											"aria-label": `Step ${step + 1}${accent ? ", accent" : ""}${doubled ? ", double" : ""}`,
 											disabled: !inLoop,
-											className: cn$2("flex h-11 items-center justify-center rounded-sm border font-display text-sm tabular-nums", !inLoop && "opacity-30", on && accent && "btn-on", on && !accent && "jack-on bg-inset text-fg", !on && "border-line bg-inset text-dim", here && "outline outline-2 outline-offset-2 outline-fg"),
+											className: cn$3("flex h-11 items-center justify-center rounded-sm border font-display text-sm tabular-nums", !inLoop && "opacity-30", on && accent && "btn-on", on && !accent && "jack-on bg-inset text-fg", !on && "border-line bg-inset text-dim", here && "outline outline-2 outline-offset-2 outline-fg"),
 											onClick: () => useRivet.getState().toggleCell(step),
-											children: step + 1
+											children: doubled ? `${step + 1}²` : step + 1
 										}, step);
 									})
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "mt-3 grid grid-cols-2 gap-1",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										"aria-pressed": writeMode === "step",
-										className: cn$2("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", writeMode === "step" ? "btn-on" : "border-line bg-inset text-fg"),
-										onClick: () => useRivet.getState().setWriteMode("step"),
-										children: "Steps"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										"aria-pressed": writeMode === "accent",
-										className: cn$2("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", writeMode === "accent" ? "btn-on" : "border-line bg-inset text-fg"),
-										onClick: () => useRivet.getState().setWriteMode("accent"),
-										children: "Accent"
-									})]
+									className: "mt-3 grid grid-cols-3 gap-1",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											"aria-pressed": writeMode === "step",
+											className: cn$3("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", writeMode === "step" ? "btn-on" : "border-line bg-inset text-fg"),
+											onClick: () => useRivet.getState().setWriteMode("step"),
+											children: "Steps"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											"aria-pressed": writeMode === "accent",
+											className: cn$3("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", writeMode === "accent" ? "btn-on" : "border-line bg-inset text-fg"),
+											onClick: () => useRivet.getState().setWriteMode("accent"),
+											children: "Accent"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											"aria-pressed": writeMode === "double",
+											className: cn$3("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", writeMode === "double" ? "btn-on" : "border-line bg-inset text-fg"),
+											onClick: () => useRivet.getState().setWriteMode("double"),
+											children: "Double"
+										})
+									]
 								})
 							]
 						}),
@@ -3850,7 +4609,7 @@ function Rivet() {
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "button",
 									"aria-pressed": part.mute,
-									className: cn$2("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", part.mute ? "btn-on" : "border-line bg-inset text-fg"),
+									className: cn$3("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", part.mute ? "btn-on" : "border-line bg-inset text-fg"),
 									onClick: () => useRivet.getState().setPart(selected, (row) => ({
 										...row,
 										mute: !row.mute
@@ -3874,7 +4633,7 @@ function Rivet() {
 						{
 							id: "seq",
 							label: "Clock → Steps",
-							hint: "The master clock steps every voice. Length makes that voice loop early, so the parts can disagree."
+							hint: "Ratchet steps every voice when a clock is patched here. Length makes that voice loop early, so the parts can disagree."
 						},
 						{
 							id: "choke",
@@ -3884,7 +4643,12 @@ function Rivet() {
 						{
 							id: "acc",
 							label: "Accent → Level",
-							hint: "Accent hits harder. On the agogo, accent plays the higher bell."
+							hint: "Accent hits harder. On the agogo, accent plays the higher bell. A double takes the accent on both notes."
+						},
+						{
+							id: "dbl",
+							label: "Double → 32nd",
+							hint: "A doubled step strikes on the beat and again halfway through it. Stutter stays off that step, so you hear two notes, not a buzz."
 						},
 						{
 							id: "mix",
@@ -3897,7 +4661,7 @@ function Rivet() {
 		]
 	});
 }
-function cn$1(...parts) {
+function cn$2(...parts) {
 	return parts.filter(Boolean).join(" ");
 }
 function Head({ title, subtitle }) {
@@ -3938,7 +4702,7 @@ function Presets({ name, dirty, blurb, items, onLoad }) {
 				children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 					type: "button",
 					"aria-pressed": name === item.name && !dirty,
-					className: cn$1("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", name === item.name && !dirty ? "btn-on" : "border-line bg-inset text-fg"),
+					className: cn$2("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", name === item.name && !dirty ? "btn-on" : "border-line bg-inset text-fg"),
 					onClick: () => onLoad(item.name),
 					children: item.name
 				}, item.name))
@@ -3992,242 +4756,366 @@ function Latch() {
 				className: "bench-split",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex flex-col gap-3",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-						className: "plate p-3",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-								className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
-								children: "Voice"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "mb-3 flex flex-wrap gap-1",
-								children: [
-									["saw", "pulse"].map((wave) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										"aria-pressed": patch.wave === wave,
-										className: cn$1("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.wave === wave ? "btn-on" : "border-line bg-inset text-fg"),
-										onClick: () => setPatch((p) => ({
-											...p,
-											wave
-										})),
-										children: wave
-									}, wave)),
-									[
-										1,
-										2,
-										4
-									].map((div) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										"aria-pressed": patch.clockDiv === div,
-										className: cn$1("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.clockDiv === div ? "btn-on" : "border-line bg-inset text-fg"),
-										onClick: () => setPatch((p) => ({
-											...p,
-											clockDiv: div
-										})),
-										children: div === 1 ? "1/16" : div === 2 ? "1/8" : "1/4"
-									}, div)),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										"aria-pressed": patch.sustain,
-										className: cn$1("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.sustain ? "btn-on" : "border-line bg-inset text-fg"),
-										onClick: () => setPatch((p) => ({
-											...p,
-											sustain: !p.sustain
-										})),
-										children: "Sustain"
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "grid grid-cols-3 gap-3 xl:grid-cols-6",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Width",
-										min: .08,
-										max: .92,
-										step: .01,
-										value: patch.pw,
-										format: (v) => `${Math.round(v * 100)}`,
-										onChange: (pw) => setPatch((p) => ({
-											...p,
-											pw
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Cutoff",
-										min: 0,
-										max: 1,
-										step: .01,
-										value: patch.cutoff,
-										format: (v) => `${Math.round(v * 100)}`,
-										onChange: (cutoff) => setPatch((p) => ({
-											...p,
-											cutoff
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Res",
-										min: 0,
-										max: .9,
-										step: .01,
-										value: patch.res,
-										format: (v) => `${Math.round(v * 100)}`,
-										onChange: (res) => setPatch((p) => ({
-											...p,
-											res
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "EG amt",
-										min: 0,
-										max: 1,
-										step: .01,
-										value: patch.egAmt,
-										format: (v) => `${Math.round(v * 100)}`,
-										onChange: (egAmt) => setPatch((p) => ({
-											...p,
-											egAmt
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Attack",
-										min: .001,
-										max: .4,
-										step: .001,
-										value: patch.attack,
-										format: (v) => `${Math.round(v * 1e3)}`,
-										caption: "ms",
-										onChange: (attack) => setPatch((p) => ({
-											...p,
-											attack
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Decay",
-										min: .02,
-										max: 1.5,
-										step: .01,
-										value: patch.decay,
-										format: (v) => `${Math.round(v * 1e3)}`,
-										caption: "ms",
-										onChange: (decay) => setPatch((p) => ({
-											...p,
-											decay
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "LFO",
-										min: 0,
-										max: 1,
-										step: .01,
-										value: patch.lfoRate,
-										format: (v) => `${Math.round(v * 100)}`,
-										onChange: (lfoRate) => setPatch((p) => ({
-											...p,
-											lfoRate
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Glide",
-										min: 0,
-										max: 1,
-										step: .01,
-										value: patch.glide,
-										format: (v) => `${Math.round(v * 100)}`,
-										onChange: (glide) => setPatch((p) => ({
-											...p,
-											glide
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Level",
-										min: 0,
-										max: 1,
-										step: .01,
-										value: patch.volume,
-										format: (v) => `${Math.round(v * 100)}`,
-										onChange: (volume) => setPatch((p) => ({
-											...p,
-											volume
-										}))
-									})
-								]
-							})
-						]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-						className: "plate p-3",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "mb-3 flex items-baseline justify-between gap-3",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-									className: "font-display text-lg tracking-widest text-fg uppercase",
-									children: "32 steps"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "font-display text-xs tracking-widest text-dim",
-									children: ["Page ", page + 1]
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "mb-3 grid grid-cols-4 gap-1",
-								children: [
-									0,
-									1,
-									2,
-									3
-								].map((index) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									className: cn$1("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", page === index ? "btn-on" : "border-line bg-inset text-fg"),
-									onClick: () => setPage(index),
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+							className: "plate p-3",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+									className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
+									children: "Voice"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mb-3 flex flex-wrap gap-1",
 									children: [
-										index * 8 + 1,
-										"–",
-										index * 8 + 8
-									]
-								}, index))
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "grid grid-cols-4 gap-2 xl:grid-cols-8",
-								children: Array.from({ length: 8 }, (_, offset) => {
-									const index = start + offset;
-									const on = !!patch.gates[index];
-									return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex flex-col items-center gap-2",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-											label: `${index + 1}`,
-											size: "sm",
-											min: 0,
-											max: 24,
-											step: 1,
-											value: patch.steps[index] ?? 0,
-											readout: String(patch.steps[index] ?? 0),
-											caption: "st",
-											onChange: (value) => setPatch((p) => {
-												const steps = [...p.steps];
-												steps[index] = value;
-												return {
-													...p,
-													steps
-												};
-											})
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										["saw", "pulse"].map((wave) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 											type: "button",
-											"aria-pressed": on,
-											className: cn$1("h-11 w-full rounded-sm border font-display text-xs tracking-widest uppercase", on ? "btn-on" : "border-line bg-inset text-fg"),
+											"aria-pressed": patch.wave === wave,
+											className: cn$2("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.wave === wave ? "btn-on" : "border-line bg-inset text-fg"),
+											onClick: () => setPatch((p) => ({
+												...p,
+												wave
+											})),
+											children: wave
+										}, wave)),
+										[
+											1,
+											2,
+											4
+										].map((div) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											"aria-pressed": patch.clockDiv === div,
+											className: cn$2("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.clockDiv === div ? "btn-on" : "border-line bg-inset text-fg"),
+											onClick: () => setPatch((p) => ({
+												...p,
+												clockDiv: div
+											})),
+											children: div === 1 ? "1/16" : div === 2 ? "1/8" : "1/4"
+										}, div)),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											"aria-pressed": patch.sustain,
+											className: cn$2("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.sustain ? "btn-on" : "border-line bg-inset text-fg"),
+											onClick: () => setPatch((p) => ({
+												...p,
+												sustain: !p.sustain
+											})),
+											children: "Sustain"
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "grid grid-cols-3 gap-3 xl:grid-cols-6",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Width",
+											min: .08,
+											max: .92,
+											step: .01,
+											value: patch.pw,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (pw) => setPatch((p) => ({
+												...p,
+												pw
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Cutoff",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.cutoff,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (cutoff) => setPatch((p) => ({
+												...p,
+												cutoff
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Res",
+											min: 0,
+											max: .9,
+											step: .01,
+											value: patch.res,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (res) => setPatch((p) => ({
+												...p,
+												res
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "EG amt",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.egAmt,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (egAmt) => setPatch((p) => ({
+												...p,
+												egAmt
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Attack",
+											min: .001,
+											max: .4,
+											step: .001,
+											value: patch.attack,
+											format: (v) => `${Math.round(v * 1e3)}`,
+											caption: "ms",
+											onChange: (attack) => setPatch((p) => ({
+												...p,
+												attack
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Decay",
+											min: .02,
+											max: 1.5,
+											step: .01,
+											value: patch.decay,
+											format: (v) => `${Math.round(v * 1e3)}`,
+											caption: "ms",
+											onChange: (decay) => setPatch((p) => ({
+												...p,
+												decay
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "LFO",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.lfoRate,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (lfoRate) => setPatch((p) => ({
+												...p,
+												lfoRate
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Glide",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.glide,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (glide) => setPatch((p) => ({
+												...p,
+												glide
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Level",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.volume,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (volume) => setPatch((p) => ({
+												...p,
+												volume
+											}))
+										})
+									]
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Keyboard, { target: "latch" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+							className: "plate p-3",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mb-3 flex items-baseline justify-between gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+										className: "font-display text-lg tracking-widest text-fg uppercase",
+										children: "Arp"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-display text-xs tracking-widest text-dim",
+										children: "Not on the original"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "mb-3 text-sm leading-relaxed text-muted",
+									children: "Gated steps are the notes. The arp walks them, faster than the sequence. Roll writes a new set and turns the arp on."
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mb-3 flex flex-wrap gap-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										"aria-pressed": patch.arp,
+										className: cn$2("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.arp ? "btn-on" : "border-line bg-inset text-fg"),
+										onClick: () => setPatch((p) => ({
+											...p,
+											arp: !p.arp
+										})),
+										children: patch.arp ? "Arp on" : "Arp off"
+									}), [
+										["up", "Up"],
+										["down", "Down"],
+										["updown", "Up/Dn"],
+										["order", "Order"],
+										["converge", "In"],
+										["random", "Random"]
+									].map(([mode, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										"aria-pressed": patch.arpMode === mode,
+										className: cn$2("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.arpMode === mode ? "btn-on" : "border-line bg-inset text-fg"),
+										onClick: () => setPatch((p) => ({
+											...p,
+											arpMode: mode,
+											arp: true
+										})),
+										children: label
+									}, mode))]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mb-3 flex flex-wrap gap-1",
+									children: [
+										[
+											1,
+											2,
+											3
+										].map((oct) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											"aria-pressed": patch.arpOct === oct,
+											className: cn$2("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.arpOct === oct ? "btn-on" : "border-line bg-inset text-fg"),
+											onClick: () => setPatch((p) => ({
+												...p,
+												arpOct: oct
+											})),
+											children: [oct, " oct"]
+										}, oct)),
+										[
+											1,
+											2,
+											4,
+											8
+										].map((rate) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											"aria-pressed": patch.arpRate === rate,
+											className: cn$2("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.arpRate === rate ? "btn-on" : "border-line bg-inset text-fg"),
+											onClick: () => setPatch((p) => ({
+												...p,
+												arpRate: rate
+											})),
+											children: [rate, "×"]
+										}, rate)),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											className: "h-11 rounded-sm border border-line bg-inset px-3 font-display text-sm tracking-widest text-fg uppercase",
 											onClick: () => setPatch((p) => {
-												const gates = [...p.gates];
-												gates[index] = !gates[index];
+												const scale = [
+													0,
+													3,
+													5,
+													7,
+													10,
+													12,
+													15
+												];
+												const steps = p.steps.map(() => scale[Math.floor(Math.random() * scale.length)]);
+												const gates = p.gates.map((_, i) => i % 5 === 0 || Math.random() < .4);
 												return {
 													...p,
-													gates
+													steps,
+													gates,
+													arp: true,
+													arpMode: "random"
 												};
 											}),
-											children: on ? "On" : "Off"
-										})]
-									}, index);
+											children: "Roll"
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+									label: "Gate",
+									min: .08,
+									max: .98,
+									step: .01,
+									value: patch.arpGate,
+									format: (v) => `${Math.round(v * 100)}`,
+									onChange: (arpGate) => setPatch((p) => ({
+										...p,
+										arpGate
+									}))
 								})
-							})
-						]
-					})]
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+							className: "plate p-3",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mb-3 flex items-baseline justify-between gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+										className: "font-display text-lg tracking-widest text-fg uppercase",
+										children: "32 steps"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-display text-xs tracking-widest text-dim",
+										children: ["Page ", page + 1]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mb-3 grid grid-cols-4 gap-1",
+									children: [
+										0,
+										1,
+										2,
+										3
+									].map((index) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										className: cn$2("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", page === index ? "btn-on" : "border-line bg-inset text-fg"),
+										onClick: () => setPage(index),
+										children: [
+											index * 8 + 1,
+											"–",
+											index * 8 + 8
+										]
+									}, index))
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "grid grid-cols-4 gap-2 xl:grid-cols-8",
+									children: Array.from({ length: 8 }, (_, offset) => {
+										const index = start + offset;
+										const on = !!patch.gates[index];
+										return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex flex-col items-center gap-2",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+												label: `${index + 1}`,
+												size: "sm",
+												min: 0,
+												max: 24,
+												step: 1,
+												value: patch.steps[index] ?? 0,
+												readout: String(patch.steps[index] ?? 0),
+												caption: "st",
+												onChange: (value) => setPatch((p) => {
+													const steps = [...p.steps];
+													steps[index] = value;
+													return {
+														...p,
+														steps
+													};
+												})
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												"aria-pressed": on,
+												className: cn$2("h-11 w-full rounded-sm border font-display text-xs tracking-widest uppercase", on ? "btn-on" : "border-line bg-inset text-fg"),
+												onClick: () => setPatch((p) => {
+													const gates = [...p.gates];
+													gates[index] = !gates[index];
+													return {
+														...p,
+														gates
+													};
+												}),
+												children: on ? "On" : "Off"
+											})]
+										}, index);
+									})
+								})
+							]
+						})
+					]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Bay, {
 					title: "Patchbay",
 					sources: [
@@ -4844,7 +5732,7 @@ function Maze() {
 						{
 							id: "b",
 							label: "Lane B → Osc B",
-							hint: "Lane B tunes oscillator B. Divide slows that lane against the master clock."
+							hint: "Lane B tunes oscillator B. Divide slows that lane against the clock Ratchet has patched in."
 						},
 						{
 							id: "fold",
@@ -4867,241 +5755,63 @@ function Maze() {
 		]
 	});
 }
-function Prism() {
-	const patch = usePrism((s) => s.patch);
-	const presetName = usePrism((s) => s.presetName);
-	const dirty = usePrism((s) => s.dirty);
-	const ready = usePrism((s) => s.ready);
-	const [mic, setMic] = (0, import_react.useState)(false);
-	const [error, setError] = (0, import_react.useState)(null);
-	(0, import_react.useEffect)(() => {
-		usePrism.getState().hydrate();
-	}, []);
-	(0, import_react.useEffect)(() => {
-		if (!ready) return;
-		const id = window.setTimeout(() => persistVoice("prism", () => usePrism.getState()), 200);
-		return () => window.clearTimeout(id);
-	}, [
-		patch,
-		presetName,
-		dirty,
-		ready
-	]);
-	const preset = PRISM_PRESETS.find((item) => item.name === presetName);
-	async function toggleMic() {
-		setError(null);
-		try {
-			await host.setMic(!mic);
-			setMic(!mic);
-		} catch (err) {
-			setMic(false);
-			setError(err instanceof Error ? err.message : "Microphone blocked");
-		}
-	}
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "flex flex-col gap-3",
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Head, {
-				title: "PRISM",
-				subtitle: "PX-10 · Filter bank"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presets, {
-				name: presetName,
-				dirty,
-				blurb: preset?.blurb,
-				items: PRISM_PRESETS,
-				onLoad: (name) => usePrism.getState().loadPreset(name)
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "bench-split",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-col gap-3",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-						className: "plate p-3",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "mb-3 flex flex-wrap gap-1",
-								children: [
-									["program", "vocoder"].map((mode) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										"aria-pressed": patch.mode === mode,
-										className: cn$1("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.mode === mode ? "btn-on" : "border-line bg-inset text-fg"),
-										onClick: () => usePrism.getState().update((p) => ({
-											...p,
-											mode
-										})),
-										children: mode
-									}, mode)),
-									["saw", "noise"].map((carrier) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										"aria-pressed": patch.carrier === carrier,
-										className: cn$1("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.carrier === carrier ? "btn-on" : "border-line bg-inset text-fg"),
-										onClick: () => usePrism.getState().update((p) => ({
-											...p,
-											carrier
-										})),
-										children: carrier
-									}, carrier)),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										"aria-pressed": mic,
-										className: cn$1("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", mic ? "btn-on" : "border-line bg-inset text-fg"),
-										onClick: () => void toggleMic(),
-										children: mic ? "Mic on" : "Mic"
-									})
-								]
-							}),
-							error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "mb-3 text-sm text-spice",
-								children: error
-							}) : null,
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "grid grid-cols-3 gap-3",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Tune",
-										min: 36,
-										max: 84,
-										step: 1,
-										value: patch.tune,
-										format: (v) => String(Math.round(v)),
-										caption: "note",
-										onChange: (tune) => usePrism.getState().update((p) => ({
-											...p,
-											tune
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Res",
-										min: 0,
-										max: 1,
-										step: .01,
-										value: patch.res,
-										format: (v) => `${Math.round(v * 100)}`,
-										onChange: (res) => usePrism.getState().update((p) => ({
-											...p,
-											res
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Shift",
-										min: 0,
-										max: 9,
-										step: 1,
-										value: patch.shift,
-										readout: String(patch.shift),
-										caption: "bands",
-										onChange: (shift) => usePrism.getState().update((p) => ({
-											...p,
-											shift
-										}))
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-										label: "Level",
-										min: 0,
-										max: 1,
-										step: .01,
-										value: patch.volume,
-										format: (v) => `${Math.round(v * 100)}`,
-										onChange: (volume) => usePrism.getState().update((p) => ({
-											...p,
-											volume
-										}))
-									})
-								]
-							})
-						]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-						className: "plate p-3",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-							className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
-							children: "Ten bands"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "grid grid-cols-5 gap-2 xl:grid-cols-10",
-							children: patch.levels.map((level, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
-								label: `${index + 1}`,
-								size: "sm",
-								min: 0,
-								max: 1,
-								step: .01,
-								value: level,
-								format: (v) => `${Math.round(v * 100)}`,
-								onChange: (value) => usePrism.getState().update((p) => {
-									const levels = [...p.levels];
-									levels[index] = value;
-									return {
-										...p,
-										levels
-									};
-								})
-							}, index))
-						})]
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PathBay, {
-					title: "Patchbay",
-					paths: [
-						{
-							id: "car",
-							label: "Carrier → Bands",
-							hint: "The saw or noise is split across ten bandpass filters. Tune sets the carrier pitch."
-						},
-						{
-							id: "mod",
-							label: "Mod → Followers",
-							hint: mic ? "The microphone is the modulator." : "Noise is the modulator until you turn the mic on. Vocoder mode uses it. Program mode ignores it."
-						},
-						{
-							id: "shift",
-							label: "Shift",
-							hint: "Shift rotates which modulator band opens which carrier band."
-						},
-						{
-							id: "vca",
-							label: "Sliders → VCAs",
-							hint: "Each slider is that band’s level. In vocoder mode the slider scales the follower."
-						},
-						{
-							id: "out",
-							label: "Sum → Desk",
-							hint: "The ten bands sum and leave on the steel cable into this module’s Desk channel."
-						}
-					]
-				})]
-			})
-		]
-	});
-}
 function Desk() {
 	const channels = useDeskChannels();
 	const master = useDeskMaster();
+	const verbs = useVerbMachines();
+	const verbKnobs = useVerbKnobs();
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "flex flex-col gap-3",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Head, {
 			title: "DESK",
-			subtitle: "Mix and process"
+			subtitle: "Mix, echo, and reverb"
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "bench-split",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex flex-col gap-3",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-					className: "plate p-3",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-						className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
-						children: "Channels"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "desk-strips",
-						children: channels
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-					className: "plate p-3",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-						className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
-						children: "Master"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "grid grid-cols-3 gap-3 xl:grid-cols-5",
-						children: master
-					})]
-				})]
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+						className: "plate p-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+							className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
+							children: "Channels"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "desk-strips",
+							children: channels
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+						className: "plate p-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+							className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
+							children: "Master"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "grid grid-cols-3 gap-3 xl:grid-cols-5",
+							children: master
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+						className: "plate p-3",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+								className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
+								children: "Reverb"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mb-3 text-sm leading-relaxed text-muted",
+								children: "Plate is a tight bright tank. Hall opens wider. Shimmer pitches the tail up an octave and a fifth. Cloud stretches from scattered echoes into a long wash. Mute a channel and its dry sound, send, and patch cables all stop."
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "mb-3 flex flex-wrap gap-1",
+								children: verbs
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "grid grid-cols-3 gap-3 xl:grid-cols-5",
+								children: verbKnobs
+							})
+						]
+					})
+				]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PathBay, {
 				title: "Patchbay",
 				paths: [
@@ -5131,14 +5841,19 @@ function Desk() {
 						hint: "Maze’s output is normalled into the rose channel."
 					},
 					{
-						id: "px",
-						label: "Prism → Ch",
-						hint: "Prism’s output is normalled into the steel channel."
+						id: "lm",
+						label: "Loom → Ch",
+						hint: "Loom’s output is normalled into the steel channel."
 					},
 					{
 						id: "send",
 						label: "Send → Delay",
-						hint: "Each strip’s send taps that channel into the master delay. Drive shapes the sum."
+						hint: "Each strip’s send taps that channel into the master delay."
+					},
+					{
+						id: "verb",
+						label: "Verb → Tank",
+						hint: "Each strip’s Verb knob, or a cable into Desk verb, feeds the reverb. The room, decay, and shimmer are here."
 					}
 				]
 			})]
@@ -5154,7 +5869,7 @@ function useDeskChannels() {
 		["latch", "LT"],
 		["tread", "TR"],
 		["maze", "MZ"],
-		["prism", "PX"]
+		["loom", "LM"]
 	].map(([id, label]) => {
 		const strip = channels[id];
 		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -5194,10 +5909,20 @@ function useDeskChannels() {
 					format: (v) => `${Math.round(v * 100)}`,
 					onChange: (send) => setChannel(id, { send })
 				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+					label: "Verb",
+					size: "sm",
+					min: 0,
+					max: 1,
+					step: .01,
+					value: strip.verb,
+					format: (v) => `${Math.round(v * 100)}`,
+					onChange: (verb) => setChannel(id, { verb })
+				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 					type: "button",
 					"aria-pressed": strip.mute,
-					className: cn$1("h-11 rounded-sm border font-display text-xs tracking-widest uppercase", strip.mute ? "btn-on" : "border-line bg-inset text-fg"),
+					className: cn$2("h-11 rounded-sm border font-display text-xs tracking-widest uppercase", strip.mute ? "btn-on" : "border-line bg-inset text-fg"),
 					onClick: () => setChannel(id, { mute: !strip.mute }),
 					children: strip.mute ? "Muted" : "Mute"
 				})
@@ -5260,6 +5985,530 @@ function useDeskMaster() {
 			onChange: (value) => setMaster({ delayMix: value })
 		})
 	] });
+}
+function useVerbKnobs() {
+	const verb = useDesk((s) => s.verb);
+	const decay = useDesk((s) => s.verbDecay);
+	const size = useDesk((s) => s.verbSize);
+	const tone = useDesk((s) => s.verbTone);
+	const color = useDesk((s) => s.verbColor);
+	const machine = useDesk((s) => s.verbMachine);
+	const setMaster = useDesk((s) => s.setMaster);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+			label: "Mix",
+			min: 0,
+			max: 1,
+			step: .01,
+			value: verb,
+			format: (v) => `${Math.round(v * 100)}`,
+			onChange: (value) => setMaster({ verb: value })
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+			label: "Decay",
+			min: 0,
+			max: 1,
+			step: .01,
+			value: decay,
+			format: (v) => `${Math.round(v * 100)}`,
+			onChange: (value) => setMaster({ verbDecay: value })
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+			label: "Size",
+			min: 0,
+			max: 1,
+			step: .01,
+			value: size,
+			format: (v) => `${Math.round(v * 100)}`,
+			onChange: (value) => setMaster({ verbSize: value })
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+			label: "Tone",
+			min: 0,
+			max: 1,
+			step: .01,
+			value: tone,
+			format: (v) => `${Math.round(v * 100)}`,
+			onChange: (value) => setMaster({ verbTone: value })
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+			label: "Color",
+			min: 0,
+			max: 1,
+			step: .01,
+			value: color,
+			format: (v) => `${Math.round(v * 100)}`,
+			caption: colorCaption(machine),
+			onChange: (value) => setMaster({ verbColor: value })
+		})
+	] });
+}
+function colorCaption(machine) {
+	if (machine === "shimmer") return "regen";
+	if (machine === "cloud") return "diffuse";
+	if (machine === "chorale") return "motion";
+	return "color";
+}
+function useVerbMachines() {
+	const machine = useDesk((s) => s.verbMachine);
+	const setMaster = useDesk((s) => s.setMaster);
+	return VERB_MACHINES.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+		type: "button",
+		"aria-pressed": machine === item.id,
+		title: item.hint,
+		className: cn$2("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", machine === item.id ? "btn-on" : "border-line bg-inset text-fg"),
+		onClick: () => setMaster({ verbMachine: item.id }),
+		onPointerEnter: (event) => {
+			event.currentTarget.title = item.hint;
+		},
+		children: item.label
+	}, item.id));
+}
+function cn$1(...parts) {
+	return parts.filter(Boolean).join(" ");
+}
+function Loom() {
+	const patch = useLoom((s) => s.patch);
+	const presetName = useLoom((s) => s.presetName);
+	const dirty = useLoom((s) => s.dirty);
+	const ready = useLoom((s) => s.ready);
+	const [page, setPage] = (0, import_react.useState)(0);
+	(0, import_react.useEffect)(() => {
+		useLoom.getState().hydrate();
+	}, []);
+	(0, import_react.useEffect)(() => {
+		if (!ready) return;
+		const id = window.setTimeout(() => persistVoice("loom", () => useLoom.getState()), 200);
+		return () => window.clearTimeout(id);
+	}, [
+		patch,
+		presetName,
+		dirty,
+		ready
+	]);
+	const preset = LOOM_PRESETS.find((item) => item.name === presetName);
+	const set = useLoom.getState().update;
+	const start = page * 8;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex flex-col gap-3",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "plate p-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+					className: "font-display text-2xl tracking-widest text-fg uppercase",
+					children: "Loom"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "text-sm text-muted",
+					children: "LM-4 · Paraphonic"
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "plate p-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "mb-2 flex flex-wrap gap-1",
+					children: LOOM_PRESETS.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						"aria-pressed": presetName === item.name && !dirty,
+						className: cn$1("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", presetName === item.name && !dirty ? "btn-on" : "border-line bg-inset text-fg"),
+						onClick: () => useLoom.getState().loadPreset(item.name),
+						children: item.name
+					}, item.name))
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "text-sm text-muted",
+					children: dirty ? "Patch edited." : preset?.blurb
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "bench-split",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-col gap-3",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+							className: "plate p-3",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+									className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
+									children: "Four oscillators"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mb-3 flex gap-1",
+									children: ["saw", "pulse"].map((wave) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										"aria-pressed": patch.wave === wave,
+										className: cn$1("h-11 rounded-sm border px-3 font-display text-sm tracking-widest uppercase", patch.wave === wave ? "btn-on" : "border-line bg-inset text-fg"),
+										onClick: () => set((p) => ({
+											...p,
+											wave
+										})),
+										children: wave
+									}, wave))
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "grid grid-cols-3 gap-3 xl:grid-cols-6",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Root",
+											min: 36,
+											max: 72,
+											step: 1,
+											value: patch.root,
+											readout: midiName(patch.root),
+											caption: "note",
+											onChange: (root) => set((p) => ({
+												...p,
+												root
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "2nd",
+											min: 0,
+											max: 24,
+											step: 1,
+											value: patch.intervals[0] ?? 7,
+											readout: String(patch.intervals[0] ?? 7),
+											caption: "st",
+											onChange: (value) => set((p) => ({
+												...p,
+												intervals: [
+													value,
+													p.intervals[1] ?? 12,
+													p.intervals[2] ?? 19
+												]
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "3rd",
+											min: 0,
+											max: 24,
+											step: 1,
+											value: patch.intervals[1] ?? 12,
+											readout: String(patch.intervals[1] ?? 12),
+											caption: "st",
+											onChange: (value) => set((p) => ({
+												...p,
+												intervals: [
+													p.intervals[0] ?? 7,
+													value,
+													p.intervals[2] ?? 19
+												]
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "4th",
+											min: 0,
+											max: 24,
+											step: 1,
+											value: patch.intervals[2] ?? 19,
+											readout: String(patch.intervals[2] ?? 19),
+											caption: "st",
+											onChange: (value) => set((p) => ({
+												...p,
+												intervals: [
+													p.intervals[0] ?? 7,
+													p.intervals[1] ?? 12,
+													value
+												]
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Spread",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.spread,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (spread) => set((p) => ({
+												...p,
+												spread
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Width",
+											min: .08,
+											max: .92,
+											step: .01,
+											value: patch.pw,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (pw) => set((p) => ({
+												...p,
+												pw
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Cutoff",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.cutoff,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (cutoff) => set((p) => ({
+												...p,
+												cutoff
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Res",
+											min: 0,
+											max: .9,
+											step: .01,
+											value: patch.res,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (res) => set((p) => ({
+												...p,
+												res
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "EG amt",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.egAmt,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (egAmt) => set((p) => ({
+												...p,
+												egAmt
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Attack",
+											min: .001,
+											max: 1.5,
+											step: .001,
+											value: patch.attack,
+											format: (v) => `${Math.round(v * 1e3)}`,
+											caption: "ms",
+											onChange: (attack) => set((p) => ({
+												...p,
+												attack
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Decay",
+											min: .02,
+											max: 2,
+											step: .01,
+											value: patch.decay,
+											format: (v) => `${Math.round(v * 1e3)}`,
+											caption: "ms",
+											onChange: (decay) => set((p) => ({
+												...p,
+												decay
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Sustain",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.sustain,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (sustain) => set((p) => ({
+												...p,
+												sustain
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Release",
+											min: .02,
+											max: 4,
+											step: .01,
+											value: patch.release,
+											format: (v) => `${Math.round(v * 1e3)}`,
+											caption: "ms",
+											onChange: (release) => set((p) => ({
+												...p,
+												release
+											}))
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+											label: "Level",
+											min: 0,
+											max: 1,
+											step: .01,
+											value: patch.volume,
+											format: (v) => `${Math.round(v * 100)}`,
+											onChange: (volume) => set((p) => ({
+												...p,
+												volume
+											}))
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "mt-3 text-sm leading-relaxed text-muted",
+									children: "One filter and one envelope for all four oscillators. A held chord replaces the interval stack. One note keeps the stack, spread a few cents apart."
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Keyboard, { target: "loom" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+							className: "plate p-3",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mb-3 flex items-baseline justify-between gap-3",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+										className: "font-display text-lg tracking-widest text-fg uppercase",
+										children: "32 steps"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-display text-xs tracking-widest text-dim",
+										children: ["Page ", page + 1]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "mb-3 text-sm text-muted",
+									children: "Needs a Ratchet clock. Each step offsets the root. Held keys take over until you let go."
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mb-3 grid grid-cols-4 gap-1",
+									children: [
+										0,
+										1,
+										2,
+										3
+									].map((index) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										className: cn$1("h-11 rounded-sm border font-display text-sm tracking-widest uppercase", page === index ? "btn-on" : "border-line bg-inset text-fg"),
+										onClick: () => setPage(index),
+										children: [
+											index * 8 + 1,
+											"–",
+											index * 8 + 8
+										]
+									}, index))
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "grid grid-cols-4 gap-2 xl:grid-cols-8",
+									children: Array.from({ length: 8 }, (_, offset) => {
+										const index = start + offset;
+										const on = !!patch.gates[index];
+										return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex flex-col items-center gap-2",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+												label: `${index + 1}`,
+												size: "sm",
+												min: 0,
+												max: 24,
+												step: 1,
+												value: patch.steps[index] ?? 0,
+												readout: String(patch.steps[index] ?? 0),
+												caption: "st",
+												onChange: (value) => set((p) => {
+													const steps = [...p.steps];
+													steps[index] = value;
+													return {
+														...p,
+														steps
+													};
+												})
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												"aria-pressed": on,
+												className: cn$1("h-11 w-full rounded-sm border font-display text-xs tracking-widest uppercase", on ? "btn-on" : "border-line bg-inset text-fg"),
+												onClick: () => set((p) => {
+													const gates = [...p.gates];
+													gates[index] = !gates[index];
+													return {
+														...p,
+														gates
+													};
+												}),
+												children: on ? "On" : "Off"
+											})]
+										}, index);
+									})
+								})
+							]
+						})
+					]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PathBay, {
+					title: "Patchbay",
+					paths: [
+						{
+							id: "osc",
+							label: "4 osc → Mix",
+							hint: "Four oscillators sum before one filter. Intervals stack on the lowest note unless you hold a chord."
+						},
+						{
+							id: "eg",
+							label: "EG → Filter",
+							hint: "The shared envelope opens the filter by EG amt, then settles at Sustain."
+						},
+						{
+							id: "seq",
+							label: "Seq → Root",
+							hint: "A Ratchet clock advances the 32 steps. A gated step offsets the root. Keys override the sequence."
+						},
+						{
+							id: "vca",
+							label: "Mix → Desk",
+							hint: "The filtered mix leaves on Loom’s Desk channel. Verb and Send are on that strip."
+						}
+					]
+				})]
+			})
+		]
+	});
+}
+function Ratchet() {
+	const bpm = useClock((s) => s.bpm);
+	const clocks = useRoutes((s) => s.clocks);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex flex-col gap-3",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+			className: "plate p-3",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+				className: "font-display text-2xl tracking-widest text-fg uppercase",
+				children: "Ratchet"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-sm text-muted",
+				children: "Clocks"
+			})]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "bench-split",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "plate p-3",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+						className: "mb-3 font-display text-lg tracking-widest text-fg uppercase",
+						children: "Tempo"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Knob, {
+						label: "Tempo",
+						size: "lg",
+						min: 40,
+						max: 240,
+						step: 1,
+						value: bpm,
+						readout: String(bpm),
+						caption: "BPM",
+						onChange: (next) => useClock.getState().setBpm(next)
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-3 text-sm leading-relaxed text-muted",
+						children: "Play starts and stops the transport. A module only steps if one of these clocks is patched into it. Pull the cable and that sequencer holds. Keyboards on Latch and Loom still play."
+					})
+				]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JackPlate, {
+				title: "Clock bay",
+				mark: "RT",
+				sources: CLOCK_FROMS.map((jack) => ({
+					id: jack.id,
+					label: jack.label,
+					hint: jack.hint
+				})),
+				dests: CLOCK_TOS.map((jack) => ({
+					id: jack.id,
+					label: jack.label,
+					hint: jack.hint
+				})),
+				cables: clocks,
+				replaceDest: true,
+				hintStart: "Arm a clock, then tap a module. A new clock replaces the one already there. Tap the same pair again to pull it.",
+				onChange: (next) => useRoutes.getState().setClocks(next)
+			})]
+		})]
+	});
 }
 var COLS = 24;
 function hit(rhythms, index, pulse) {
@@ -6199,7 +7448,7 @@ function Instrument() {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 						className: "mt-3 text-sm leading-relaxed text-muted",
-						children: [dirty ? "Your saved patch is loaded." : "Starts from 3-against-4, A minor.", " Play and tempo are the master clock above. Drag a knob up to raise it."]
+						children: [dirty ? "Your saved patch is loaded." : "Starts from 3-against-4, A minor.", " Play is the transport above. Tempo is on Ratchet, and this module steps only when a clock is patched into it. Drag a knob up to raise it."]
 					})
 				]
 			}),
@@ -6225,7 +7474,10 @@ function Instrument() {
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SoundPanel, {})
 					]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Patchbay, {})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-col gap-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Patchbay, {}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AudioBay, {})]
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "order-1",
@@ -6354,15 +7606,17 @@ function Home() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Frame, {
 		module: machine,
 		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeysListen, { target: machine === "latch" || machine === "loom" ? machine : null }),
 			machine === "undertone" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Instrument, {}) : null,
 			machine === "rivet" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Rivet, {}) : null,
 			machine === "latch" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Latch, {}) : null,
 			machine === "tread" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tread, {}) : null,
 			machine === "maze" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Maze, {}) : null,
-			machine === "prism" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Prism, {}) : null,
+			machine === "loom" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Loom, {}) : null,
+			machine === "ratchet" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ratchet, {}) : null,
 			machine === "desk" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Desk, {}) : null
 		]
 	});
 }
 //#endregion
-export { Home as component, host as n, routes_DmDdm_U3_exports as r, boot as t };
+export { Home as component, host as n, routes_cOaZgpD5_exports as r, boot as t };
