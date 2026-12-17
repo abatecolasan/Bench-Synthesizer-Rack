@@ -1,10 +1,16 @@
-Bench is a rack of six instruments, a clock module, and a mixer. You can leave them running and move between panels without the music stopping, then mix them on the Desk. On a phone the controls stack. On a wide screen the patchbay sits to the right of the knobs, the way a hardware faceplate does. Each module has its own cable color, and hovering or focusing a jack tells you what that path does.
+# Bench
+
+A rack of six instruments, a clock module, and a mixer. You can leave them running and move between panels without the music stopping, then mix them on the Desk.
+
+## The rack
+
+On a phone the controls stack. On a wide screen the patchbay sits to the right of the knobs, the way a hardware faceplate does. Each module has its own cable color, and hovering or focusing a jack tells you what that path does.
 
 Nothing starts by itself. Press Play when you want the sequencers to run. Tempo, from 40 to 240, lives on Ratchet. A sequencer only steps if a Ratchet clock is patched into that module. The button under Play turns only the module you are looking at on or off. Ratchet and the Desk have no on/off of their own. The small lights on the other tabs stay lit for modules that are still in the song.
 
 Knobs, cables, patterns, tempo, and which modules are armed stay on this device when you leave. The transport does not. Come back and press Play. That memory is not an account: it lives in this browser, and clearing the site’s saved data clears it.
 
-## How to play the bench
+## How to play
 
 1. Open a module and press Play. If nothing else is armed, that module turns on with the transport. If others are already on, Play only starts it.
 2. Clocks are already normalled: a 16th from Ratchet into every instrument. Open Ratchet to change the tempo, move a module to the 8th, quarter, or half clock, or pull a cable so that sequencer holds.
@@ -21,7 +27,9 @@ Under Play, name a take and press Save. That stores the whole bench together: ev
 
 The bench still keeps whatever you were doing last, on its own. An experiment is a named snapshot beside that. Loading a kit or a preset replaces only that one instrument.
 
-## Undertone — UT-4
+## Modules
+
+### Undertone — UT-4
 
 A semi-modular polyrhythm synth. Two voices, each a main oscillator plus two undertones. An undertone divides that oscillator by a whole number. ÷1 is unison, ÷2 is an octave down, ÷3 is a just twelfth down, and ÷5 and ÷7 are the stranger intervals. The caption under Sub 1 and Sub 2 names the interval. Waves are saw, square, and triangle. Width sets the pulse width of the square.
 
@@ -42,7 +50,7 @@ The patchbay starts fully normalled. Tap an output, then an input. Eight cables 
 
 Presets: Three Against Four, Sevenfold, Pluck Lattice, Just Octaves, Slow Drones, Odd Undertones, Clockwork, Hollow Fifths. Rhythms shuffles the divisions. Steps rolls new sequencer degrees. Odd subs picks the stranger undertones. Unison steps lines the two sequencers up. The strip above the rhythms draws who is firing.
 
-## Rivet — RV-10
+### Rivet — RV-10
 
 Ten synthesized drums on one clock. Each voice has its own 16 steps, and Length can be shorter, so the parts fall out of phase. Three Over Four is the kit that shows this: kick in 16, snare in 12, hat in 10, clave in 7.
 
@@ -67,9 +75,9 @@ While the clock is running, a tap prints onto that drum’s step. The pad lights
 
 Tap a step to toggle it. In Double, the tap turns the diddle on or off and leaves a single hit in place. Steps past Length are dim. Mute silences one voice. The Steps button next to Mute scrambles that voice’s pattern. Each voice also has Level and Pan before the mix leaves on the brass cable into the Desk.
 
-The bay on the right is normalled, not a place you run new cables. It reads Clock to Steps, Hat choke, Accent to Level, and Voices to Desk.
+The bay on the right is normalled, not a place you run new cables. It reads Clock to Steps, Hat choke, Accent to Level, Double to 32nd, and Voices to Desk.
 
-## Latch — LT-32
+### Latch — LT-32
 
 One oscillator for bass lines, repeating figures, and notes you play by hand. Saw or pulse. The step rate is 1/16, 1/8, or 1/4 of the clock Ratchet has patched in. Sustain holds a gated step open instead of letting it decay.
 
@@ -89,7 +97,7 @@ The patchbay adds to the normals. Tap an output, then an input. The sequence is 
 
 Presets: Bass row, a 32-step line with the envelope opening the filter. Pulse walk, a pulse wave on slower steps with the LFO moving the width.
 
-## Tread — TR-8
+### Tread — TR-8
 
 One drum voice made of two oscillators, noise, and three decays, stepped through eight hits. It is for kicks, toms, and metallic percussion rather than a full kit. Use it beside Rivet when you want a second, more patchable drum.
 
@@ -107,7 +115,7 @@ The patchbay adds on top of those normals.
 
 Presets: Thump, low and short with velocity on every step. Metal, higher, with more noise and FM.
 
-## Maze — MZ-2
+### Maze — MZ-2
 
 Two oscillators tuned by two looping lanes that slowly rewrite themselves. Lane A always tunes oscillator A. Lane B tunes oscillator B. The low bits of each lane pick a pentatonic step. You do not program the notes. You set how long each lane is and how often it corrupts.
 
@@ -117,7 +125,7 @@ The bay is normalled: Lane A to Osc A, Lane B to Osc B, Mix to Folder, EG to Fil
 
 Presets: Drift, two lengths with lane B corrupting faster. Folded, the folder pushed and both lanes flipping often.
 
-## Loom — LM-4
+### Loom — LM-4
 
 Four oscillators, one filter, and one envelope, for chords and drones. Saw or pulse. Root sets the bottom of the stack. 2nd, 3rd, and 4th are semitone intervals above it. Spread pulls the oscillators a few cents apart. One held note keeps that stack. Two, three, or four held notes replace it. The computer keyboard and any MIDI keyboard play while this panel is open, with the clock stopped or running.
 
@@ -127,16 +135,38 @@ The shared envelope opens the filter by EG amt, then settles at Sustain and rele
 
 Presets: Fifths, a slow filter and a sequence that taps the root. Pulse stack, pulse waves a minor third apart.
 
-## Ratchet
+### Ratchet
 
 Tempo, and four clocks: 16th, 8th, quarter, and half. Play starts the transport. A module steps only if one of these clocks is patched into it. A new clock replaces the one already on that module. Tap the same pair again, or Clear cables, to pull it. With no cable, that sequencer holds. The keyboards on Latch and Loom still play.
 
 The rack starts with a 16th patched into every instrument, so pressing Play still moves the sequencers.
 
-## Desk
+### Desk
 
 Six strips, one per instrument: Undertone, Rivet, Latch, Tread, Maze, Loom. Each has Level, Pan, Send, Verb, and Mute. Send taps that channel into one shared delay. Verb taps it into the reverb. The master is Level, Drive, Delay time, Repeat, Echo, and the reverb: room, decay, size, tone, color, and the machine (room, hall, plate, bloom, cloud, shimmer, chorale). Drive shapes the whole sum.
 
 The audio bay can also send a module into Desk’s reverb. The dry channel stays up until you mute it.
 
 A practical balance: keep the instrument Levels moderate, set the picture with the strips, then bring the master up until it is loud without flattening. If the sum is harsh, lower Drive before you lower everything else.
+
+## Changelog
+
+### 16 December 2026 — Prism out, Loom and Ratchet in
+
+Prism, the ten-band filter, and the microphone are gone. The Desk no longer has a shared filter insert. An old Prism strip, and a session that was sitting on Prism, open as Loom.
+
+Loom is four oscillators through one filter and one envelope. Saw or pulse, three intervals, a spread in cents, and attack, decay, sustain, and release. A 32-step sequence offsets the root. One held note keeps that interval stack. Two or more notes replace it. The keys play with the clock stopped or running, and they override the sequence until you let go. Presets are Fifths and Pulse stack.
+
+Ratchet holds the tempo, from 40 to 240, and four clocks: 16th, 8th, quarter, and half. Each instrument takes one. A 16th starts patched into all six, so Play still runs the sequencers. Pull a cable and that sequencer holds. A new clock replaces the one already there.
+
+Latch has the same keyboard. A held note stays open instead of decaying, including while the clock is stopped, and the keys override the sequence and the arp. The Glide knob slews those notes.
+
+On the computer, the A row is the white keys starting on C. W E T Y U O P are the black keys. Z and X move the octave. MIDI reads notes, the sustain pedal, and the pitch wheel on every channel, into whichever of Latch or Loom is open. Nothing is mapped to knobs.
+
+Play starts and stops the sequencers. Turning a module off stops only that sequencer. The keyboards still play. Mute on the Desk is what silences a channel.
+
+### 16 December 2026 — Rivet doubles
+
+Double, beside Steps and Accent, marks one step as a diddle. That drum strikes on the beat and again halfway through the step. Swing still stretches the step, and the second hit stays in the middle. Both notes are full hits. If the step is also accented, both are accented. Stutter does not pile on.
+
+A doubled step shows a small 2, like 4². Tap it again in Double and the diddle comes off, but the single hit stays. Steps still clears the step. While the clock is running, a tap in Double prints the diddle. With the clock stopped you still hear both hits, and the pattern is left alone. It works on all ten drums.
